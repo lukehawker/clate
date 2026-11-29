@@ -218,7 +218,11 @@ due: +1w
   and End, Backspace and Delete edit the text.
 
 **Select and bool fields** open a list of values. The current one is
-marked with `•`.
+marked with `•`. So does a field that isn't in the config when its values
+repeat, like `priority:: Med` on several items: its list has the values in
+the file, once each, then `(none)` and "Other…". To type its value instead,
+give it `type: text` in the config; to choose its options and their order,
+give it `type: select`.
 
 ```text
 ┌ status ──────────────────┐

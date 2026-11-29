@@ -567,6 +567,45 @@ fn an_edited_item_that_no_longer_matches_the_filter_is_hidden() {
     assert_eq!(p.selected(), "Plan trip", "the next row is selected");
 }
 
+// ---- lists for guessed fields --------------------------------------------
+
+const PRIORITIES: &str = "- a p:: Med notes:: one\n- b p:: Low notes:: two\n- c p:: med\n- d\n";
+
+#[test]
+fn a_guessed_field_whose_values_repeat_is_picked_from_a_list() {
+    let mut p = Project::from(PRIORITIES, "databases:\n  db:\n    source: todo.md\n", &[]);
+    p.edit("d", "p");
+    assert_eq!(
+        p.picker_labels(),
+        vec!["Med", "Low", "• (none)", "Other…"],
+        "the values in the file, once each whatever their case; d has none yet"
+    );
+    p.pick("Low", Action::Confirm);
+    assert_eq!(p.app.mode, Mode::Normal);
+    assert!(p.file().contains("- d p:: Low\n"), "{}", p.file());
+}
+
+#[test]
+fn a_guessed_field_whose_values_dont_repeat_is_typed() {
+    let mut p = Project::from(PRIORITIES, "databases:\n  db:\n    source: todo.md\n", &[]);
+    p.edit("c", "notes");
+    assert_eq!(
+        p.bar().target,
+        EditTarget::Field {
+            item: 2,
+            field: "notes".to_string()
+        }
+    );
+}
+
+#[test]
+fn a_field_declared_as_text_is_always_typed() {
+    let config = "databases:\n  db:\n    source: todo.md\n    fields:\n      p: { type: text }\n";
+    let mut p = Project::from(PRIORITIES, config, &[]);
+    p.edit("d", "p");
+    assert!(matches!(p.app.mode, Mode::Edit(_)), "{:?}", p.app.mode);
+}
+
 // ---- adding --------------------------------------------------------------
 
 #[test]
