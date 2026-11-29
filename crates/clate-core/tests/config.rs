@@ -204,6 +204,35 @@ fn error_bad_new_item_checkbox() {
 }
 
 #[test]
+fn table_settings_can_be_set_for_every_table_or_one() {
+    let yaml = [
+        "defaults:",
+        "  table: { max_column_width: 30, empty_cell: '-' }",
+        "databases:",
+        "  db:",
+        "    source: a.md",
+        "    views:",
+        "      - { name: A, type: table }",
+        "      - { name: B, type: table, max_column_width: 12, empty_cell: '' }",
+    ]
+    .join("\n");
+    let loaded = load_project(&yaml).unwrap();
+    let views = &loaded.config.databases["db"].views;
+    let (ViewConfig::Table(a), ViewConfig::Table(b)) = (&views[0], &views[1]) else {
+        panic!("two tables");
+    };
+    assert_eq!((a.max_column_width, a.empty_cell.as_str()), (30, "-"));
+    assert_eq!((b.max_column_width, b.empty_cell.as_str()), (12, ""));
+}
+
+#[test]
+fn error_table_max_column_width_too_narrow() {
+    insta::assert_snapshot!(error_for(
+        "databases:\n  p:\n    source: a.md\n    views:\n      - { name: T, type: table, max_column_width: 3 }\n"
+    ));
+}
+
+#[test]
 fn field_declared_with_nothing_is_allowed() {
     let loaded =
         load_project("databases:\n  db:\n    source: x.md\n    fields:\n      owner:\n").unwrap();

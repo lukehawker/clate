@@ -57,6 +57,65 @@ fn type_text(app: &mut App, text: &str) {
     }
 }
 
+/// An app for `markdown` in `todo.md`, with `config` as its clate.yaml, in
+/// a temporary folder that lives as long as the app is needed.
+fn app_for(markdown: &str, config: &str) -> (tempfile::TempDir, App) {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("todo.md"), markdown).unwrap();
+    std::fs::write(dir.path().join("clate.yaml"), config).unwrap();
+    let options = LoadOptions {
+        markdown: Some(PathBuf::from("todo.md")),
+        cwd: dir.path().to_path_buf(),
+        ..LoadOptions::default()
+    };
+    let app = App::open(
+        options,
+        None,
+        Some(Path::new("todo.md")),
+        None,
+        date(2026, 11, 28),
+    )
+    .unwrap();
+    (dir, app)
+}
+
+const LONG_NOTES: &str = "\
+- [ ] Short status:: todo
+- [ ] Write the long report status:: doing notes:: a note far too long to show in full in a table column
+";
+
+const TABLE: &str = "databases:\n  db:\n    source: todo.md\n    views:\n      - { name: All, type: table, max_column_width: 24 }\n";
+
+#[test]
+fn long_values_are_cut_at_the_max_column_width() {
+    let (_dir, mut app) = app_for(LONG_NOTES, TABLE);
+    draw(&app, 90, 6);
+    app.update(Action::LastRow);
+    insta::assert_snapshot!(screen(&app, 90, 6));
+}
+
+#[test]
+fn the_selected_rows_empty_cells_are_marked() {
+    let (_dir, app) = app_for(LONG_NOTES, TABLE);
+    // The first row has no notes, and is selected.
+    insta::assert_snapshot!(screen(&app, 90, 6));
+}
+
+#[test]
+fn expand_shows_a_cells_whole_value() {
+    let (_dir, mut app) = app_for(LONG_NOTES, TABLE);
+    draw(&app, 60, 12);
+    app.update(Action::LastRow);
+    let notes = app.columns().iter().position(|c| c == "notes").unwrap();
+    for _ in 0..notes {
+        app.update(Action::MoveRight);
+    }
+    app.update(Action::Expand);
+    insta::assert_snapshot!(screen(&app, 60, 12));
+    app.update(Action::Cancel);
+    assert_eq!(app.mode, clate::app::Mode::Normal);
+}
+
 #[test]
 fn table_view() {
     let app = example();
@@ -172,11 +231,11 @@ fn help_lists_every_key_a_board_has() {
         .flat_map(|section| section.actions.into_iter().map(|(action, _)| action))
         .collect();
     for (name, action, _) in app.keymap.entries() {
-        // These work in pop-ups and text inputs, the help itself, and on the
-        // start screen.
+        // These work in pop-ups and text inputs, the help itself, on the
+        // start screen, and in tables.
         if matches!(
             action,
-            Action::Confirm | Action::Cancel | Action::Help | Action::NewDatabase
+            Action::Confirm | Action::Cancel | Action::Help | Action::NewDatabase | Action::Expand
         ) {
             continue;
         }
@@ -193,6 +252,7 @@ fn help_for_a_table_leaves_out_moving_cards() {
         .collect();
     assert!(!listed.contains(&Action::MoveCardLeft));
     assert!(!listed.contains(&Action::MoveCardRight));
+    assert!(listed.contains(&Action::Expand), "a table has expand");
 }
 
 #[test]

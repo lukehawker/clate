@@ -144,6 +144,7 @@ off with `…`.
 | `←` `→` or `h` `l` | Previous or next column |
 | `g` / `G`, or Home / End | First or last row |
 | ctrl+u / ctrl+d, or PageUp / PageDown | Up or down a screen |
+| `z` | In a table, the selected cell's whole value |
 | `?` | The keys that work here, and what they do |
 | `q` or ctrl+c | Quit. Closes a list or question first. |
 
@@ -192,6 +193,15 @@ sorts the other way; "The view's own sort" goes back to the view's.
 or hides the selected one, and the list stays open so you can change
 several. A column you turn on goes at the end. "The view's own columns"
 goes back to the view's.
+
+A column is as wide as its longest value, up to 40 characters (the view's
+[`max_column_width`](config.md#tables)); a field's own `width` sets it
+exactly. A value that doesn't fit is cut with `…`, and `z` shows the
+selected cell in full.
+
+In the selected row, empty cells show `·`, so you can see which fields
+the item doesn't have. The view's [`empty_cell`](config.md#tables) changes
+the mark, and `""` turns it off.
 
 ## Editing
 

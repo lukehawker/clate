@@ -395,6 +395,8 @@ A database has one or more views, shown as tabs. Every view has:
 | Setting | Default | What it is |
 |---|---|---|
 | `columns` | every field that isn't `hidden` | The columns, in order. |
+| `max_column_width` | `40` | The widest a column gets when it fits its values, in characters, at least 8. Longer values are cut with `…`, and `expand` (`z`) shows the selected cell in full. A field's own `width` isn't limited by it. |
+| `empty_cell` | `"·"` | What the selected row shows in its empty cells, in the muted colour, so you can see which fields the item doesn't have. `""` shows nothing. |
 
 ```yaml
 - name: Due soon
@@ -562,6 +564,7 @@ differently: `help: "?"`, `edit_config: ","`.
 | `sort` | `s` | Sort by a field, until you quit. |
 | `filter` | `/` | Open the filter bar. |
 | `columns` | `c` | Show or hide columns, or on a board, choose the fields on cards, until you quit. |
+| `expand` | `z` | In a table, show the selected cell's whole value in a pop-up, for one that's cut short with `…`. |
 | `move_card_left` | `H`, `shift+left` | Move the card to the column on its left. |
 | `move_card_right` | `L`, `shift+right` | Move the card to the column on its right. |
 | `back` | `esc`, `backspace` | Back out one step: close an error message, then clear the filter, then go to the start screen, to open another file or database. |
@@ -697,4 +700,5 @@ defaults:
 | `select` | settings for select fields | `options: []`, `strict: false` |
 | `multi` | settings for multi fields | `options: []`, `strict: false`, `separator: ","` |
 | `view` | settings for every view | `type: table`, `sort: []` |
+| `table` | settings for table views | `max_column_width: 40`, `empty_cell: "·"` |
 | `board` | settings for board views | `card: []`, `hide_empty_groups: false`, `column_width: 26` |

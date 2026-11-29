@@ -199,6 +199,9 @@ pub struct Keys {
     /// Choose which columns are shown, or on a board which fields are on
     /// the cards (until you quit).
     pub columns: KeyList,
+    /// In a table, show the selected cell's whole value, for one that's cut
+    /// short.
+    pub expand: KeyList,
     /// Move the selected card to the column on its left, which changes the
     /// board's `group_by` field.
     pub move_card_left: KeyList,
@@ -242,6 +245,7 @@ pub struct Defaults {
     pub select: SelectDefaults,
     pub multi: MultiDefaults,
     pub view: ViewDefaults,
+    pub table: TableDefaults,
     pub board: BoardDefaults,
 }
 
@@ -298,6 +302,14 @@ pub struct ViewDefaults {
     #[serde(rename = "type")]
     pub view_type: ViewType,
     pub sort: Vec<SortKey>,
+}
+
+/// What every table view starts with.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TableDefaults {
+    pub max_column_width: u16,
+    pub empty_cell: String,
 }
 
 /// What every board view starts with.
@@ -668,6 +680,13 @@ pub struct TableView {
     pub sort: Vec<SortKey>,
     /// Only show rows that match. Every row if not set.
     pub filter: Option<Filter>,
+    /// The widest a column gets when it fits its values, in characters.
+    /// Longer values are cut with `…`, and `expand` shows them in full. A
+    /// field's own `width` isn't limited by it.
+    pub max_column_width: u16,
+    /// What the selected row shows in its empty cells, so you can see which
+    /// fields the item doesn't have. Empty shows nothing.
+    pub empty_cell: String,
 }
 
 /// Cards in columns, one column per value of a field.

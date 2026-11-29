@@ -117,6 +117,7 @@ start screen asks for a file or glob and a name, and adds it to
 | `H` / `L` | Move a card to the next column, on a board |
 | `/` | Filter: `status: todo, due: {before: +7d}` |
 | `s` / `c` | Sort, or show and hide columns |
+| `z` | Show the selected cell's whole value |
 | `u` / ctrl+r | Undo, redo |
 | Esc | Back to the start screen, to open another file (clears the filter first) |
 | `e` / `,` | Open the file, or the config, in your editor |

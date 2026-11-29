@@ -584,6 +584,18 @@ fn check(
                     ));
                 }
             }
+            if let ViewConfig::Table(table) = view
+                && table.max_column_width < MIN_COLUMN_WIDTH
+            {
+                return Err(fail(
+                    sub("max_column_width"),
+                    format!(
+                        "a column {} characters wide is too narrow",
+                        table.max_column_width
+                    ),
+                    Some(format!("`max_column_width` is at least {MIN_COLUMN_WIDTH}")),
+                ));
+            }
             if let ViewConfig::Board(board) = view
                 && board.column_width < MIN_COLUMN_WIDTH
             {

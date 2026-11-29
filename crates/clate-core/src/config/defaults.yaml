@@ -123,6 +123,7 @@ keys:
   sort: s
   filter: /
   columns: c
+  expand: z                # tables: show the selected cell's whole value
   move_card_left: [H, shift+left]     # boards: move the card a column left
   move_card_right: [L, shift+right]   # boards: move the card a column right
   back: [esc, backspace]   # close a message, clear the filter, then go to the start screen
@@ -173,6 +174,9 @@ defaults:
   view:                    # every view
     type: table
     sort: []
+  table:                   # table views
+    max_column_width: 40   # characters, for columns that fit their values
+    empty_cell: "·"        # shown in the selected row's empty cells
   board:                   # board views
     card: []               # fields shown on each card
     hide_empty_groups: false

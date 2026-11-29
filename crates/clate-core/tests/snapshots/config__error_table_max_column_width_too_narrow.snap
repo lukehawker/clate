@@ -1,0 +1,14 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"databases:\\n  p:\\n    source: a.md\\n    views:\\n      - { name: T, type: table, max_column_width: 3 }\\n\")"
+---
+clate::config::invalid
+
+  × databases.p.views[0].max_column_width: a column 3 characters wide is too narrow
+   ╭─[clate.yaml:5:51]
+ 4 │     views:
+ 5 │       - { name: T, type: table, max_column_width: 3 }
+   ·                                                   ┬
+   ·                                                   ╰── a column 3 characters wide is too narrow
+   ╰────
+  help: `max_column_width` is at least 8
