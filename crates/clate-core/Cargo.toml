@@ -4,6 +4,11 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+description = "The parser, writer, config and queries behind clate: Markdown list items with `key:: value` fields as a database."
+readme = "README.md"
+keywords = ["markdown", "parser", "database", "plain-text"]
+categories = ["parser-implementations", "text-processing"]
 
 [dependencies]
 globset = "0.4.22"
