@@ -129,7 +129,9 @@ pub struct Editor {
 }
 
 /// The editor that `open_file` and `edit_config` open files in. clate
-/// waits for it to close, then reloads what changed.
+/// waits for it to close, then reloads what changed. Only your user config
+/// and `--set` can set it, not a project's clate.yaml: that can come from
+/// anyone, so it mustn't choose a program for clate to run.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ExternalEditor {

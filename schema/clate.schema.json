@@ -121,7 +121,7 @@
           "description": "The arguments after the command. `{file}` is the file's path, and\n`{line}` the line to start on, counting from 1."
         }
       },
-      "description": "The editor that `open_file` and `edit_config` open files in. clate\nwaits for it to close, then reloads what changed."
+      "description": "The editor that `open_file` and `edit_config` open files in. clate\nwaits for it to close, then reloads what changed. Only your user config\nand `--set` can set it, not a project's clate.yaml: that can come from\nanyone, so it mustn't choose a program for clate to run."
     },
     "Theme": {
       "type": "object",
