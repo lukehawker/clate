@@ -6,8 +6,8 @@
 use std::path::PathBuf;
 
 use clate_core::config::{
-    self, Color, Config, FieldConfig, KeyCode, LoadOptions, Loaded, NewItemCheckbox, RowMode,
-    SourceFiles, ThemeSlot, ViewConfig,
+    self, Color, Config, FieldConfig, KeyCode, LoadOptions, Loaded, NewItemCheckbox, NewItemPlace,
+    RowMode, SourceFiles, ThemeSlot, ViewConfig,
 };
 
 fn repo() -> PathBuf {
@@ -181,6 +181,10 @@ fn new_items_get_a_checkbox_like_the_item_above_by_default() {
     assert_eq!(
         loaded.config.databases["db"].new_items.checkbox,
         NewItemCheckbox::LikeAbove
+    );
+    assert_eq!(
+        loaded.config.databases["db"].new_items.without_selection,
+        NewItemPlace::Top
     );
 }
 

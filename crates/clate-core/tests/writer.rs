@@ -385,6 +385,35 @@ fn add_item_to_empty_section() {
 }
 
 #[test]
+fn add_item_at_start() {
+    let mut doc = parse("# T\n\nIntro.\n\n* a\n  * a.1\n* b\n");
+    let index = doc.add_item(InsertAt::Start, &new_item("first")).unwrap();
+    assert_eq!(index, Some(0));
+    assert_eq!(
+        doc.to_text(),
+        "# T\n\nIntro.\n\n* first\n* a\n  * a.1\n* b\n",
+        "above the first item, with its bullet"
+    );
+
+    let mut doc = parse("# Empty\n");
+    doc.add_item(InsertAt::Start, &new_item("x")).unwrap();
+    assert_eq!(doc.to_text(), "# Empty\n\n- x\n", "no items: at the end");
+}
+
+#[test]
+fn add_item_at_start_of_section() {
+    let mut doc = parse("## A\n\n- a1\n\n## B\n\n- b1\n- b2\n");
+    doc.add_item(InsertAt::StartOfSection("B".to_string()), &new_item("b0"))
+        .unwrap();
+    assert_eq!(doc.to_text(), "## A\n\n- a1\n\n## B\n\n- b0\n- b1\n- b2\n");
+
+    let mut doc = parse("## A\n## B\n");
+    doc.add_item(InsertAt::StartOfSection("A".to_string()), &new_item("a"))
+        .unwrap();
+    assert_eq!(doc.to_text(), "## A\n\n- a\n\n## B\n", "an empty section");
+}
+
+#[test]
 fn add_item_to_missing_section_fails() {
     let mut doc = parse("## A\n");
     assert!(matches!(

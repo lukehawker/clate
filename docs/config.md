@@ -241,6 +241,7 @@ databases:
 | Setting | Default | What it is |
 |---|---|---|
 | `checkbox` | `like_above` | Whether a new item gets a checkbox: `like_above` gives it one if the item it goes below has one, `always` always does, and `never` never does. |
+| `without_selection` | `top` | Where a new item goes when no row is selected, like when the filter matches nothing: `top` puts it above the first item, and `bottom` below the last. In a database of one section, that's the section's first or last item. With a row selected, it goes below that row. |
 
 To set it for every database, put it in
 [`defaults.database`](#defaults): `defaults: { database: { new_items: {
@@ -703,7 +704,7 @@ defaults:
 
 | Setting | What it holds | Built-in value |
 |---|---|---|
-| `database` | `fields`, `views` and `new_items` for every database | no fields, `views: [{ name: Table, type: table }]`, and `new_items: { checkbox: like_above }` |
+| `database` | `fields`, `views` and `new_items` for every database | no fields, `views: [{ name: Table, type: table }]`, and `new_items: { checkbox: like_above, without_selection: top }` |
 | `field` | settings for every field | `type: auto`, `hidden: false` |
 | `date` | settings for date fields | `format: "%Y-%m-%d"` |
 | `select` | settings for select fields | `options: []`, `strict: false` |

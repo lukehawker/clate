@@ -61,6 +61,7 @@ databases:
 
     new_items:
       checkbox: like_above # or always, or never
+      without_selection: top # with no row selected: top or bottom
 
     views:
       - name: All

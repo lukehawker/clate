@@ -159,6 +159,7 @@ defaults:
         type: table
     new_items:             # items added with `n`
       checkbox: like_above # like_above (if the item above has one), always or never
+      without_selection: top # where it goes with no row selected: top or bottom
   field:                   # every field
     type: auto             # a field without a type gets one guessed from its values
     hidden: false

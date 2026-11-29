@@ -6,7 +6,8 @@
 
 use clate_core::collection::FileDoc;
 use clate_core::config::{
-    BUILT_IN_FIELDS, FILE_FIELD, Filter, NewItemCheckbox, RESERVED_NAMES, SourceFiles, ViewConfig,
+    BUILT_IN_FIELDS, FILE_FIELD, Filter, NewItemCheckbox, NewItemPlace, RESERVED_NAMES,
+    SourceFiles, ViewConfig,
 };
 use clate_core::discover::Glob;
 use clate_core::fields::{Field, Kind};
@@ -388,9 +389,18 @@ impl App {
             },
             (None, Some(section), _) => (
                 self.file_with_heading(section, column_file),
-                InsertAt::EndOfSection(section.clone()),
+                match self.db.new_items.without_selection {
+                    NewItemPlace::Top => InsertAt::StartOfSection(section.clone()),
+                    NewItemPlace::Bottom => InsertAt::EndOfSection(section.clone()),
+                },
             ),
-            (None, None, _) => (column_file.unwrap_or(0), InsertAt::End),
+            (None, None, _) => (
+                column_file.unwrap_or(0),
+                match self.db.new_items.without_selection {
+                    NewItemPlace::Top => InsertAt::Start,
+                    NewItemPlace::Bottom => InsertAt::End,
+                },
+            ),
         };
         let checkbox = match self.db.new_items.checkbox {
             NewItemCheckbox::Always => Some(false),

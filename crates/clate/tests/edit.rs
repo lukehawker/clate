@@ -671,13 +671,32 @@ fn new_items_get_the_values_the_view_filters_for() {
     p.press(Action::Confirm);
     assert_eq!(
         p.file(),
-        format!("{MARKDOWN}- Late one status:: todo priority:: medium\n"),
-        "no row to go after, so it goes after the last item"
+        with_line(
+            "## Work\n\n",
+            "## Work\n\n- Late one status:: todo priority:: medium\n"
+        ),
+        "no row to go after, so it goes above the first item, and with nothing above it, no checkbox"
     );
     assert_eq!(
         p.selected(),
         "Late one",
         "it matches the filter, so it's shown"
+    );
+}
+
+#[test]
+fn new_items_without_a_selection_can_go_at_the_bottom() {
+    let mut p = Project::with(&["databases.tasks.new_items.without_selection=bottom"]);
+    p.press(Action::Filter);
+    p.type_text("priority: medium");
+    p.press(Action::Confirm);
+    p.press(Action::NewItem);
+    p.type_text("Late one");
+    p.press(Action::Confirm);
+    assert_eq!(
+        p.file(),
+        format!("{MARKDOWN}- Late one status:: todo priority:: medium\n"),
+        "after the last item, like it"
     );
 }
 

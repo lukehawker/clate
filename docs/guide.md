@@ -295,8 +295,10 @@ each edit does to the file.
 nothing.
 
 - It goes below the selected item, with the same indent and bullet.
-  Numbered items count up. If there are no rows, it goes after the last
-  item, or at the end of the database's section.
+  Numbered items count up. If there are no rows, like when the filter
+  matches nothing, it goes above the first item, or at the top of the
+  database's section; set [`new_items.without_selection`](config.md#new-items)
+  to `bottom` to put it after the last one instead.
 - It gets a checkbox if the item above it has one. To give every new item
   a checkbox, or none, set the database's
   [`new_items.checkbox`](config.md#new-items) to `always` or `never`.

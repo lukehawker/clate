@@ -341,6 +341,18 @@ pub struct NewItems {
     /// Whether a new item gets a checkbox: `like_above` (if the item it goes
     /// below has one), `always` or `never`.
     pub checkbox: NewItemCheckbox,
+    /// Where a new item goes when no row is selected: `top`, above the first
+    /// item (of the database's section, if it has one), or `bottom`, below
+    /// the last. With a row selected, it goes below that row.
+    pub without_selection: NewItemPlace,
+}
+
+/// Where a new item goes when no row is selected.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum NewItemPlace {
+    Top,
+    Bottom,
 }
 
 /// Whether a new item gets a checkbox.
