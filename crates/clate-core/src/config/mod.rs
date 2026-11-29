@@ -252,6 +252,7 @@ pub struct DatabaseDefaults {
     pub fields: IndexMap<String, FieldConfig>,
     /// The views of a database that doesn't list its own.
     pub views: Vec<ViewConfig>,
+    pub new_items: NewItems,
 }
 
 /// What every field starts with.
@@ -318,6 +319,26 @@ pub struct Database {
     /// accept `label`, `width` and `hidden`.
     pub fields: IndexMap<String, FieldConfig>,
     pub views: Vec<ViewConfig>,
+    pub new_items: NewItems,
+}
+
+/// How items added with `new_item` are written.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NewItems {
+    /// Whether a new item gets a checkbox: `like_above` (if the item it goes
+    /// below has one), `always` or `never`.
+    pub checkbox: NewItemCheckbox,
+}
+
+/// Whether a new item gets a checkbox.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum NewItemCheckbox {
+    /// If the item it goes below has one.
+    LikeAbove,
+    Always,
+    Never,
 }
 
 /// Where a database's items come from: a file (`notes.md`), the files a glob
@@ -743,6 +764,7 @@ impl Config {
                 source: Source::file_source(path.to_path_buf()),
                 fields: self.defaults.database.fields.clone(),
                 views: self.defaults.database.views.clone(),
+                new_items: self.defaults.database.new_items.clone(),
             },
         )
     }

@@ -548,6 +548,9 @@
             "$ref": "#/$defs/ViewConfig"
           },
           "description": "The views of a database that doesn't list its own."
+        },
+        "new_items": {
+          "$ref": "#/$defs/NewItems"
         }
       },
       "description": "What every database starts with."
@@ -1163,6 +1166,34 @@
       "description": "A date (YYYY-MM-DD), or a date relative to today: today, yesterday, tomorrow, +7d, -2w, +1m, +1y.",
       "type": "string"
     },
+    "NewItems": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "checkbox": {
+          "$ref": "#/$defs/NewItemCheckbox",
+          "description": "Whether a new item gets a checkbox: `like_above` (if the item it goes\nbelow has one), `always` or `never`."
+        }
+      },
+      "description": "How items added with `new_item` are written."
+    },
+    "NewItemCheckbox": {
+      "description": "Whether a new item gets a checkbox.",
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "always",
+            "never"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "like_above",
+          "description": "If the item it goes below has one."
+        }
+      ]
+    },
     "FieldDefaults": {
       "type": "object",
       "additionalProperties": false,
@@ -1310,6 +1341,9 @@
           "items": {
             "$ref": "#/$defs/ViewConfig"
           }
+        },
+        "new_items": {
+          "$ref": "#/$defs/NewItems"
         }
       },
       "description": "A database: the list items of a Markdown file, with its fields and views."

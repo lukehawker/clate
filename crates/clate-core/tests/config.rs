@@ -6,8 +6,8 @@
 use std::path::PathBuf;
 
 use clate_core::config::{
-    self, Color, Config, FieldConfig, KeyCode, LoadOptions, Loaded, RowMode, SourceFiles,
-    ThemeSlot, ViewConfig,
+    self, Color, Config, FieldConfig, KeyCode, LoadOptions, Loaded, NewItemCheckbox, RowMode,
+    SourceFiles, ThemeSlot, ViewConfig,
 };
 
 fn repo() -> PathBuf {
@@ -173,6 +173,34 @@ fn database_without_views_gets_the_default_view() {
     assert_eq!(db.views.len(), 1);
     assert_eq!(db.views[0].name(), "Table");
     assert!(db.fields.is_empty());
+}
+
+#[test]
+fn new_items_get_a_checkbox_like_the_item_above_by_default() {
+    let loaded = load_project("databases:\n  db:\n    source: notes.md\n").unwrap();
+    assert_eq!(
+        loaded.config.databases["db"].new_items.checkbox,
+        NewItemCheckbox::LikeAbove
+    );
+}
+
+#[test]
+fn the_new_item_checkbox_can_be_set_for_one_database_or_all() {
+    let loaded = load_project(
+        "defaults:\n  database:\n    new_items: { checkbox: never }\n\
+         databases:\n  a:\n    source: a.md\n    new_items: { checkbox: always }\n  b:\n    source: b.md\n",
+    )
+    .unwrap();
+    let dbs = &loaded.config.databases;
+    assert_eq!(dbs["a"].new_items.checkbox, NewItemCheckbox::Always);
+    assert_eq!(dbs["b"].new_items.checkbox, NewItemCheckbox::Never);
+}
+
+#[test]
+fn error_bad_new_item_checkbox() {
+    insta::assert_snapshot!(error_for(
+        "databases:\n  db:\n    source: a.md\n    new_items: { checkbox: sometimes }\n"
+    ));
 }
 
 #[test]

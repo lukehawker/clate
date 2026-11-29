@@ -218,6 +218,7 @@ databases:
 | `source` | The Markdown file, as a path relative to the config file it's written in. Or `{ file, section }` for only the items under a heading, or `{ glob, section }` for several files. |
 | `fields` | Settings for fields, by attribute name. See [Fields](#fields). Attributes that aren't listed still show up, with a guessed type. |
 | `views` | The database's views. See [Views](#views). If you leave this out, you get `defaults.database.views`: one table called `Table`. |
+| `new_items` | How items added with `n` are written. See [New items](#new-items). |
 
 `source` as a map:
 
@@ -226,6 +227,23 @@ databases:
 | `file` | The Markdown file. |
 | `glob` | Instead of `file`: every Markdown file whose path matches this glob, relative to the config file's folder. |
 | `section` | Only the items under headings with this text, including the headings below them. With `glob`, in each file. |
+
+### New items
+
+```yaml
+databases:
+  tasks:
+    source: todo.md
+    new_items: { checkbox: always }   # every new item gets `[ ]`
+```
+
+| Setting | Default | What it is |
+|---|---|---|
+| `checkbox` | `like_above` | Whether a new item gets a checkbox: `like_above` gives it one if the item it goes below has one, `always` always does, and `never` never does. |
+
+To set it for every database, put it in
+[`defaults.database`](#defaults): `defaults: { database: { new_items: {
+checkbox: always } } }`.
 
 ### Several files
 
@@ -673,7 +691,7 @@ defaults:
 
 | Setting | What it holds | Built-in value |
 |---|---|---|
-| `database` | `fields` and `views` for every database | no fields, and `views: [{ name: Table, type: table }]` |
+| `database` | `fields`, `views` and `new_items` for every database | no fields, `views: [{ name: Table, type: table }]`, and `new_items: { checkbox: like_above }` |
 | `field` | settings for every field | `type: auto`, `hidden: false` |
 | `date` | settings for date fields | `format: "%Y-%m-%d"` |
 | `select` | settings for select fields | `options: []`, `strict: false` |

@@ -283,7 +283,9 @@ nothing.
 - It goes below the selected item, with the same indent and bullet.
   Numbered items count up. If there are no rows, it goes after the last
   item, or at the end of the database's section.
-- It gets a checkbox if the item above it has one.
+- It gets a checkbox if the item above it has one. To give every new item
+  a checkbox, or none, set the database's
+  [`new_items.checkbox`](config.md#new-items) to `always` or `never`.
 - It gets each field's `default`.
 - It gets the values the view's filter and the filter bar ask for with a
   plain `field: value`, so it shows up in the view you added it in. In a

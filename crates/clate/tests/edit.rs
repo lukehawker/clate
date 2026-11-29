@@ -590,6 +590,37 @@ fn new_items_go_below_the_selected_one_with_defaults() {
 }
 
 #[test]
+fn new_items_can_always_get_a_checkbox() {
+    let mut p = Project::with(&["databases.tasks.new_items.checkbox=always"]);
+    p.select("Fix tap");
+    p.press(Action::NewItem);
+    p.type_text("Paint fence");
+    p.press(Action::Confirm);
+    assert_eq!(
+        p.file(),
+        format!("{MARKDOWN}- [ ] Paint fence status:: todo\n"),
+        "a checkbox, although the item above has none"
+    );
+}
+
+#[test]
+fn new_items_can_never_get_a_checkbox() {
+    let mut p = Project::with(&["databases.tasks.new_items.checkbox=never"]);
+    p.select("Send invoice");
+    p.press(Action::NewItem);
+    p.type_text("Call bank");
+    p.press(Action::Confirm);
+    assert_eq!(
+        p.file(),
+        with_line(
+            "cost:: 12.50\n",
+            "cost:: 12.50\n- Call bank status:: todo\n"
+        ),
+        "no checkbox, although the item above has one"
+    );
+}
+
+#[test]
 fn new_items_get_the_values_the_view_filters_for() {
     let mut p = Project::new();
     p.press(Action::Filter);

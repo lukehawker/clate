@@ -6,7 +6,7 @@
 
 use clate_core::collection::FileDoc;
 use clate_core::config::{
-    BUILT_IN_FIELDS, FILE_FIELD, Filter, RESERVED_NAMES, SourceFiles, ViewConfig,
+    BUILT_IN_FIELDS, FILE_FIELD, Filter, NewItemCheckbox, RESERVED_NAMES, SourceFiles, ViewConfig,
 };
 use clate_core::discover::Glob;
 use clate_core::fields::{Field, Kind};
@@ -391,11 +391,15 @@ impl App {
             ),
             (None, None, _) => (column_file.unwrap_or(0), InsertAt::End),
         };
-        // A checkbox if the item it goes after has one.
-        let checkbox = reference
-            .and_then(|i| self.items().get(i))
-            .and_then(|i| i.checkbox)
-            .map(|_| false);
+        let checkbox = match self.db.new_items.checkbox {
+            NewItemCheckbox::Always => Some(false),
+            NewItemCheckbox::Never => None,
+            // A checkbox if the item it goes after has one.
+            NewItemCheckbox::LikeAbove => reference
+                .and_then(|i| self.items().get(i))
+                .and_then(|i| i.checkbox)
+                .map(|_| false),
+        };
         let view_filter = self.current_view().and_then(ViewConfig::filter).cloned();
         let bar_filter = self.state().filter.as_ref().map(|f| f.filter.clone());
         let filters: Vec<&Filter> = view_filter.iter().chain(bar_filter.iter()).collect();

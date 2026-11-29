@@ -156,6 +156,8 @@ defaults:
     views:                 # the views of a database that doesn't list any
       - name: Table
         type: table
+    new_items:             # items added with `n`
+      checkbox: like_above # like_above (if the item above has one), always or never
   field:                   # every field
     type: auto             # a field without a type gets one guessed from its values
     hidden: false

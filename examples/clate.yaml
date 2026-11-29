@@ -59,6 +59,9 @@ databases:
       cost:  { type: number, decimals: 2 }
       owner: { type: text }
 
+    new_items:
+      checkbox: like_above # or always, or never
+
     views:
       - name: All
         type: table
