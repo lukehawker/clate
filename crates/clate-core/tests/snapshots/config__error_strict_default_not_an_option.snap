@@ -1,0 +1,14 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"databases:\\n  p:\\n    source: a.md\\n    fields:\\n      s:\\n        type: select\\n        strict: true\\n        options: [a, b]\\n        default: c\\n\")"
+---
+clate::config::invalid
+
+  × databases.p.fields.s.default: `c` isn't one of the options
+   ╭─[clate.yaml:9:18]
+ 8 │         options: [a, b]
+ 9 │         default: c
+   ·                  ┬
+   ·                  ╰── `c` isn't one of the options
+   ╰────
+  help: the field is strict, so the default must be one of: `a`, `b`

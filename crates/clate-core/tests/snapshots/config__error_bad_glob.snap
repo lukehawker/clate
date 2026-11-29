@@ -1,0 +1,15 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"databases:\\n  p:\\n    source: { glob: \\\"notes/[a.md\\\" }\\n\")"
+---
+clate::config::invalid
+
+  × databases.p.source.glob: `notes/[a.md` isn't a glob that can be read: unclosed character
+  │ class; missing ']'
+   ╭─[clate.yaml:3:21]
+ 2 │   p:
+ 3 │     source: { glob: "notes/[a.md" }
+   ·                     ──────┬──────
+   ·                           ╰── `notes/[a.md` isn't a glob that can be read: unclosed character class; missing ']'
+   ╰────
+  help: `*` matches within a folder, `**` any number of folders, and `{a,b}` either

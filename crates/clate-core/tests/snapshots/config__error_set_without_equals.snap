@@ -1,0 +1,13 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: render(&err)
+---
+clate::config::invalid
+
+  × `--set` needs a `=`
+   ╭─[--set:1:1]
+ 1 │ editor.autosave
+   · ───────┬───────
+   ·        ╰── `--set` needs a `=`
+   ╰────
+  help: write `--set key=value`, like `--set editor.autosave=false`

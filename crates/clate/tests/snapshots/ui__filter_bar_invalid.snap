@@ -1,0 +1,14 @@
+---
+source: crates/clate/tests/ui.rs
+expression: "screen(&app, 90, 10)"
+---
+" All │ Board │ Due soon │ High priority, not started                                      "
+"                                                                                          "
+"Task                                     status priority ▼ due    section ▲               "
+"Fix booking form                         todo   low               Website                 "
+"Renew domain                             todo              31 Dec Admin                   "
+"Numbered item                            todo                     Admin                   "
+"  due.bfore: unknown operator `bfore` (did you mean `before`?)                            "
+"  operators: eq, not, in, not_in, contains, gt, gte, lt, lte, before, after, empty        "
+"/ status: todo, due: {bfore: today}                                                       "
+" projects › All   3 of 9 rows  filter: status: todo,                    esc back · ? help "

@@ -1,0 +1,1357 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "format": "uint32",
+      "minimum": 0,
+      "description": "The version of the config format. Must be 1."
+    },
+    "syntax": {
+      "$ref": "#/$defs/Syntax"
+    },
+    "editor": {
+      "$ref": "#/$defs/Editor"
+    },
+    "external_editor": {
+      "$ref": "#/$defs/ExternalEditor"
+    },
+    "theme": {
+      "type": "string",
+      "description": "The theme to use: a built-in one (`terminal`, `tokyo-night`,\n`gruvbox`, `nord`) or one from `themes`."
+    },
+    "themes": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Theme"
+      },
+      "description": "Themes, by name. Add your own, or override parts of a built-in one."
+    },
+    "keys": {
+      "$ref": "#/$defs/Keys"
+    },
+    "home": {
+      "$ref": "#/$defs/Home"
+    },
+    "defaults": {
+      "$ref": "#/$defs/Defaults"
+    },
+    "databases": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Database"
+      },
+      "description": "Databases, by name. Each one shows the list items of a Markdown file."
+    }
+  },
+  "$defs": {
+    "Syntax": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "separator": {
+          "type": "string",
+          "description": "What goes between an attribute's key and its value, as in\n`status:: done`. `~~` works too, but `~~x~~` means strikethrough in\nother Markdown tools."
+        },
+        "rows": {
+          "$ref": "#/$defs/RowMode",
+          "description": "Which list items are rows."
+        }
+      },
+      "description": "How list items and attributes are written in the Markdown file."
+    },
+    "RowMode": {
+      "description": "Which list items are rows.",
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "top-level",
+          "description": "Items that aren't nested inside another item."
+        },
+        {
+          "type": "string",
+          "const": "tagged",
+          "description": "Items at any depth that have at least one attribute."
+        },
+        {
+          "type": "string",
+          "const": "all",
+          "description": "Every item at any depth."
+        }
+      ]
+    },
+    "Editor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "autosave": {
+          "type": "boolean",
+          "description": "Save the file after every edit. If off, save with the `save` key."
+        },
+        "confirm_delete": {
+          "type": "boolean",
+          "description": "Ask before deleting an item."
+        },
+        "reload_delay_ms": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "How long to wait after the Markdown file or a config file changes\nbefore reloading it, in milliseconds. Saving a file often changes it\nseveral times in a row."
+        }
+      },
+      "description": "How editing behaves."
+    },
+    "ExternalEditor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Commands to try, in order. `$NAME` is an environment variable, used if\nit's set; any other command is used if it's installed. A command can\nhave arguments, separated by spaces, like `code --wait`."
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The arguments after the command. `{file}` is the file's path, and\n`{line}` the line to start on, counting from 1."
+        }
+      },
+      "description": "The editor that `open_file` and `edit_config` open files in. clate\nwaits for it to close, then reloads what changed."
+    },
+    "Theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Another theme to start from."
+        },
+        "bg": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThemeSlot"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The background."
+        },
+        "fg": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThemeSlot"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Normal text."
+        },
+        "muted": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThemeSlot"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Less important text, such as empty values and hints."
+        },
+        "accent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThemeSlot"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Highlights, such as the active view."
+        },
+        "border": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThemeSlot"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Borders and separators."
+        },
+        "selection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThemeSlot"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The selected row or card."
+        },
+        "header": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThemeSlot"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Column headers and titles."
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThemeSlot"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "warning": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThemeSlot"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "success": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ThemeSlot"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "description": "A colour theme. A theme with a `base` starts from that theme, and only\nneeds the slots it changes. A theme without one must set every slot."
+    },
+    "ThemeSlot": {
+      "description": "A colour, or a style like `{ fg: red, bold: true }`. A colour on its own sets the background for `bg` and `selection`, and the text colour for the others.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Color"
+        },
+        {
+          "$ref": "#/$defs/Style"
+        }
+      ]
+    },
+    "Color": {
+      "description": "A terminal colour name, a hex value like \"#ff9e64\", or `reset` for the terminal's own colour.",
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "reset",
+            "black",
+            "red",
+            "green",
+            "yellow",
+            "blue",
+            "magenta",
+            "cyan",
+            "white",
+            "bright-black",
+            "bright-red",
+            "bright-green",
+            "bright-yellow",
+            "bright-blue",
+            "bright-magenta",
+            "bright-cyan",
+            "bright-white",
+            "gray",
+            "grey"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        }
+      ]
+    },
+    "Style": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fg": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Color"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Text colour."
+        },
+        "bg": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Color"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Background colour."
+        },
+        "bold": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "italic": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "underline": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "dim": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "reversed": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Swap the text and background colours."
+        }
+      },
+      "description": "A style: colours and text attributes. Attributes that aren't set are\nleft as they are."
+    },
+    "Keys": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "move_up": {
+          "$ref": "#/$defs/KeyList"
+        },
+        "move_down": {
+          "$ref": "#/$defs/KeyList"
+        },
+        "move_left": {
+          "$ref": "#/$defs/KeyList"
+        },
+        "move_right": {
+          "$ref": "#/$defs/KeyList"
+        },
+        "first_row": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Go to the first row."
+        },
+        "last_row": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Go to the last row."
+        },
+        "page_up": {
+          "$ref": "#/$defs/KeyList"
+        },
+        "page_down": {
+          "$ref": "#/$defs/KeyList"
+        },
+        "edit": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Edit the selected cell."
+        },
+        "toggle_done": {
+          "$ref": "#/$defs/KeyList"
+        },
+        "new_item": {
+          "$ref": "#/$defs/KeyList"
+        },
+        "delete_item": {
+          "$ref": "#/$defs/KeyList"
+        },
+        "add_field": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Add an attribute to the selected item."
+        },
+        "sort": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Change the sort order (until you quit)."
+        },
+        "filter": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Open the filter bar."
+        },
+        "columns": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Choose which columns are shown, or on a board which fields are on\nthe cards (until you quit)."
+        },
+        "move_card_left": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Move the selected card to the column on its left, which changes the\nboard's `group_by` field."
+        },
+        "move_card_right": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Move the selected card to the column on its right."
+        },
+        "back": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Back out one step: close an error message, then clear the filter,\nthen go to the start screen, to open another file or database."
+        },
+        "open_file": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Open the selected item's file in the external editor, at its line.\nOn the start screen, the selected file."
+        },
+        "edit_config": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Open the config in the external editor: the file the database is\nin, or the folder's `clate.yaml`, which is made if there isn't one."
+        },
+        "new_database": {
+          "$ref": "#/$defs/KeyList",
+          "description": "On the start screen: add a database to the folder's `clate.yaml`."
+        },
+        "next_view": {
+          "$ref": "#/$defs/KeyList"
+        },
+        "prev_view": {
+          "$ref": "#/$defs/KeyList"
+        },
+        "pick_view": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Pick a view from a list."
+        },
+        "undo": {
+          "$ref": "#/$defs/KeyList"
+        },
+        "redo": {
+          "$ref": "#/$defs/KeyList"
+        },
+        "save": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Save the file (when `editor.autosave` is off)."
+        },
+        "confirm": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Confirm a dialog or an input."
+        },
+        "cancel": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Close a dialog or an input without changing anything."
+        },
+        "help": {
+          "$ref": "#/$defs/KeyList"
+        },
+        "quit": {
+          "$ref": "#/$defs/KeyList"
+        }
+      },
+      "description": "Keybindings: each action has a key, or a list of keys. Keys are written\nlike `enter`, `x`, `ctrl+r`, `shift+tab` or `f5`."
+    },
+    "KeyList": {
+      "description": "A key, or a list of keys.",
+      "anyOf": [
+        {
+          "description": "A key: one character, or a name like `enter`, with optional `ctrl+`, `alt+` or `shift+` in front.",
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "description": "A key: one character, or a name like `enter`, with optional `ctrl+`, `alt+` or `shift+` in front.",
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "Home": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "extensions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The extensions of the files to list, like `md`. Case doesn't matter."
+        },
+        "max_depth": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "description": "How many folders below the current one to look in. 0 is only the\ncurrent folder."
+        }
+      },
+      "description": "The start screen, shown when clate is run without a file. It lists the\ndatabases in the configs it finds, and the Markdown files in the current\nfolder and the folders below it, skipping hidden ones and anything a\n`.gitignore` leaves out."
+    },
+    "Defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "database": {
+          "$ref": "#/$defs/DatabaseDefaults"
+        },
+        "field": {
+          "$ref": "#/$defs/FieldDefaults"
+        },
+        "date": {
+          "$ref": "#/$defs/DateDefaults"
+        },
+        "select": {
+          "$ref": "#/$defs/SelectDefaults"
+        },
+        "multi": {
+          "$ref": "#/$defs/MultiDefaults"
+        },
+        "view": {
+          "$ref": "#/$defs/ViewDefaults"
+        },
+        "board": {
+          "$ref": "#/$defs/BoardDefaults"
+        }
+      },
+      "description": "The settings that every database, field and view starts from. Settings\nwritten on a database, field or view itself replace these."
+    },
+    "DatabaseDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/FieldConfig"
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ViewConfig"
+          },
+          "description": "The views of a database that doesn't list its own."
+        }
+      },
+      "description": "What every database starts with."
+    },
+    "FieldConfig": {
+      "description": "A field's settings. `type` picks which other settings it has.",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "auto"
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The column header. The field's name if not set."
+            },
+            "width": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535,
+              "description": "The column width. Fits the values if not set."
+            },
+            "hidden": {
+              "type": "boolean",
+              "description": "Don't show the field unless a view lists it."
+            },
+            "default": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ],
+              "description": "The value given to new items."
+            }
+          },
+          "description": "A field whose type is guessed from its values: `YYYY-MM-DD` is a date, a\nnumber is a number, `true`/`false` is a bool, and anything else is text."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "text"
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The column header. The field's name if not set."
+            },
+            "width": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535,
+              "description": "The column width. Fits the values if not set."
+            },
+            "hidden": {
+              "type": "boolean",
+              "description": "Don't show the field unless a view lists it."
+            },
+            "default": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ],
+              "description": "The value given to new items."
+            }
+          },
+          "description": "Any text."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "number"
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The column header. The field's name if not set."
+            },
+            "width": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535,
+              "description": "The column width. Fits the values if not set."
+            },
+            "hidden": {
+              "type": "boolean",
+              "description": "Don't show the field unless a view lists it."
+            },
+            "default": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ],
+              "description": "The value given to new items."
+            },
+            "decimals": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint8",
+              "minimum": 0,
+              "maximum": 255,
+              "description": "How many decimals to show. Shown as written if not set."
+            }
+          },
+          "description": "A number, like `18.5`."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "date"
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The column header. The field's name if not set."
+            },
+            "width": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535,
+              "description": "The column width. Fits the values if not set."
+            },
+            "hidden": {
+              "type": "boolean",
+              "description": "Don't show the field unless a view lists it."
+            },
+            "default": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ],
+              "description": "The value given to new items: a date, or `today`, `+7d`, `-2w`, `+1m`."
+            },
+            "format": {
+              "type": "string",
+              "description": "How dates are shown, strftime-style, like `%d %b`."
+            }
+          },
+          "description": "A date, written `YYYY-MM-DD` in the file."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "bool"
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The column header. The field's name if not set."
+            },
+            "width": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535,
+              "description": "The column width. Fits the values if not set."
+            },
+            "hidden": {
+              "type": "boolean",
+              "description": "Don't show the field unless a view lists it."
+            },
+            "default": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ],
+              "description": "The value given to new items."
+            }
+          },
+          "description": "`true` or `false`."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "select"
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The column header. The field's name if not set."
+            },
+            "width": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535,
+              "description": "The column width. Fits the values if not set."
+            },
+            "hidden": {
+              "type": "boolean",
+              "description": "Don't show the field unless a view lists it."
+            },
+            "default": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ],
+              "description": "The value given to new items."
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/SelectOption"
+              },
+              "description": "The options, in order. This order is used for sorting and for board\ncolumns."
+            },
+            "strict": {
+              "type": "boolean",
+              "description": "Reject values that aren't one of the options."
+            }
+          },
+          "description": "One of a list of options."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "multi"
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The column header. The field's name if not set."
+            },
+            "width": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535,
+              "description": "The column width. Fits the values if not set."
+            },
+            "hidden": {
+              "type": "boolean",
+              "description": "Don't show the field unless a view lists it."
+            },
+            "default": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
+              ],
+              "description": "The value given to new items."
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/SelectOption"
+              },
+              "description": "The options, in order."
+            },
+            "strict": {
+              "type": "boolean",
+              "description": "Reject values that aren't one of the options."
+            },
+            "separator": {
+              "type": "string",
+              "description": "What goes between values."
+            }
+          },
+          "description": "Several options, written `a, b, c`."
+        }
+      ]
+    },
+    "SelectOption": {
+      "description": "An option: a value, or `{ value, color }`.",
+      "anyOf": [
+        {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            },
+            "color": {
+              "$ref": "#/$defs/Color"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ViewConfig": {
+      "description": "A view of a database. `type` picks which other settings it has.",
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "table"
+            },
+            "name": {
+              "type": "string"
+            },
+            "columns": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              },
+              "description": "The columns, in order. Every field that isn't hidden if not set."
+            },
+            "sort": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/SortKey"
+              },
+              "description": "Field names to sort by, in order. A leading `-` sorts descending."
+            },
+            "filter": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Filter"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only show rows that match. Every row if not set."
+            }
+          },
+          "description": "Rows and columns."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "board"
+            },
+            "name": {
+              "type": "string"
+            },
+            "group_by": {
+              "type": "string",
+              "description": "The field whose values are the columns. Select fields use their option\norder, then any other values, then \"(none)\"."
+            },
+            "card": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The fields shown on each card, under the title."
+            },
+            "hide_empty_groups": {
+              "type": "boolean",
+              "description": "Hide columns that have no cards."
+            },
+            "column_width": {
+              "type": "integer",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535,
+              "description": "How wide each column is, in characters. If the columns don't fit on\nscreen, the board scrolls sideways."
+            },
+            "sort": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/SortKey"
+              },
+              "description": "Field names to sort cards by, in order. A leading `-` sorts descending."
+            },
+            "filter": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Filter"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only show cards that match. Every card if not set."
+            }
+          },
+          "description": "Cards in columns, one column per value of a field."
+        }
+      ]
+    },
+    "SortKey": {
+      "description": "A field name, with a leading `-` to sort descending, like `-priority`.",
+      "type": "string",
+      "pattern": "^[-+]?[A-Za-z][A-Za-z0-9_-]*$"
+    },
+    "Filter": {
+      "description": "Rows match if every key matches. Keys are field names, or `any` (OR), `all` (AND) and `none` (NOT) with a list of filters.",
+      "type": "object",
+      "properties": {
+        "any": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Filter"
+              }
+            },
+            {
+              "$ref": "#/$defs/Filter"
+            }
+          ]
+        },
+        "all": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Filter"
+              }
+            },
+            {
+              "$ref": "#/$defs/Filter"
+            }
+          ]
+        },
+        "none": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Filter"
+              }
+            },
+            {
+              "$ref": "#/$defs/Filter"
+            }
+          ]
+        }
+      },
+      "additionalProperties": {
+        "description": "A value (the same as `{ eq: value }`), or a map of operators.",
+        "anyOf": [
+          {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "eq": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "not": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "in": {
+                "type": "array",
+                "items": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              },
+              "not_in": {
+                "type": "array",
+                "items": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              },
+              "contains": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "gt": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "gte": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "lt": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "lte": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              },
+              "before": {
+                "$ref": "#/$defs/DateExpr"
+              },
+              "after": {
+                "$ref": "#/$defs/DateExpr"
+              },
+              "empty": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "DateExpr": {
+      "description": "A date (YYYY-MM-DD), or a date relative to today: today, yesterday, tomorrow, +7d, -2w, +1m, +1y.",
+      "type": "string"
+    },
+    "FieldDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/FieldType",
+          "description": "The type of a field that doesn't set one."
+        },
+        "hidden": {
+          "type": "boolean"
+        }
+      },
+      "description": "What every field starts with."
+    },
+    "FieldType": {
+      "description": "The type of a field.",
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "text",
+            "number",
+            "date",
+            "bool",
+            "select",
+            "multi"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "auto",
+          "description": "Guessed from the values in the file."
+        }
+      ]
+    },
+    "DateDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "type": "string",
+          "description": "How dates are shown, strftime-style. Guessed date fields use it too."
+        }
+      },
+      "description": "What every date field starts with."
+    },
+    "SelectDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SelectOption"
+          }
+        },
+        "strict": {
+          "type": "boolean"
+        }
+      },
+      "description": "What every select field starts with."
+    },
+    "MultiDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SelectOption"
+          }
+        },
+        "strict": {
+          "type": "boolean"
+        },
+        "separator": {
+          "type": "string"
+        }
+      },
+      "description": "What every multi field starts with."
+    },
+    "ViewDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/ViewType",
+          "description": "The type of a view that doesn't set one."
+        },
+        "sort": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SortKey"
+          }
+        }
+      },
+      "description": "What every view starts with."
+    },
+    "ViewType": {
+      "type": "string",
+      "enum": [
+        "table",
+        "board"
+      ],
+      "description": "The type of a view."
+    },
+    "BoardDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "card": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hide_empty_groups": {
+          "type": "boolean"
+        },
+        "column_width": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 65535
+        }
+      },
+      "description": "What every board view starts with."
+    },
+    "Database": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/FieldConfig"
+          },
+          "description": "Field settings, by attribute name. Attributes that aren't listed get\na guessed type. The built-in fields `title`, `done` and `section`\naccept `label`, `width` and `hidden`."
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ViewConfig"
+          }
+        }
+      },
+      "description": "A database: the list items of a Markdown file, with its fields and views."
+    },
+    "Source": {
+      "description": "Where the items come from: a Markdown file, `{ file, section }` for only the items under one heading, or `{ glob, section }` for the items of every file a glob matches. Paths are relative to the config file they're written in.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "file": {
+              "type": "string",
+              "description": "The Markdown file."
+            },
+            "section": {
+              "type": "string",
+              "description": "Only items under headings with this text, including the headings below them."
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "glob": {
+              "type": "string",
+              "description": "The Markdown files whose paths match this glob, like `notes/**/*.md`. `*` stays within a folder, and `**` matches any number of folders. Hidden and gitignored files are skipped."
+            },
+            "section": {
+              "type": "string",
+              "description": "Only items under headings with this text, in each file, including the headings below them."
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "title": "clate config",
+  "description": "A clate config: every setting, after all layers have been combined.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

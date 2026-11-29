@@ -1,0 +1,15 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"themes:\\n  nord:\\n    colour: red\\n\")"
+---
+clate::config::invalid
+
+  × themes.nord.colour: unknown setting `colour`
+   ╭─[clate.yaml:3:5]
+ 2 │   nord:
+ 3 │     colour: red
+   ·     ───┬──
+   ·        ╰── unknown setting `colour`
+   ╰────
+  help: settings allowed here: `base`, `bg`, `fg`, `muted`, `accent`, `border`, `selection`,
+        `header`, `error`, `warning`, `success`

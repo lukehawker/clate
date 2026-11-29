@@ -1,0 +1,13 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"editor:\\n  autosave: maybe\\n\")"
+---
+clate::config::invalid
+
+  × editor.autosave: expected `true` or `false`, found `maybe`
+   ╭─[clate.yaml:2:13]
+ 1 │ editor:
+ 2 │   autosave: maybe
+   ·             ──┬──
+   ·               ╰── expected `true` or `false`, found `maybe`
+   ╰────

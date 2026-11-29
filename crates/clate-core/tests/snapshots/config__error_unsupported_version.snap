@@ -1,0 +1,13 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"version: 2\\n\")"
+---
+clate::config::invalid
+
+  × version: unsupported config version `2`
+   ╭─[clate.yaml:1:10]
+ 1 │ version: 2
+   ·          ┬
+   ·          ╰── unsupported config version `2`
+   ╰────
+  help: this version of clate reads `version: 1`

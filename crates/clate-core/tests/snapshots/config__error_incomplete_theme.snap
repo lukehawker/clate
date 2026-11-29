@@ -1,0 +1,15 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"theme: mine\\nthemes:\\n  mine:\\n    accent: red\\n\")"
+---
+clate::config::invalid
+
+  × themes.mine: theme `mine` doesn't set `bg`
+   ╭─[clate.yaml:3:3]
+ 2 │ themes:
+ 3 │   mine:
+   ·   ──┬─
+   ·     ╰── theme `mine` doesn't set `bg`
+ 4 │     accent: red
+   ╰────
+  help: set it, or set `base` to start from another theme, like `base: terminal`

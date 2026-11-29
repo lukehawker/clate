@@ -1,0 +1,14 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"databases:\\n  p:\\n    source: a.md\\n    fields:\\n      any: { type: text }\\n\")"
+---
+clate::config::invalid
+
+  × databases.p.fields.any: `any` can't be a field name
+   ╭─[clate.yaml:5:7]
+ 4 │     fields:
+ 5 │       any: { type: text }
+   ·       ─┬─
+   ·        ╰── `any` can't be a field name
+   ╰────
+  help: `any`, `all` and `none` combine conditions in filters

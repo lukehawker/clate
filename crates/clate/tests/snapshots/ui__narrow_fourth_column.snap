@@ -1,0 +1,12 @@
+---
+source: crates/clate/tests/ui.rs
+expression: "screen(&app, 50, 8)"
+---
+" All │ Board │ Due soon │ High priority, not start"
+"                                                  "
+"status      priority ▼ due    section ▲           "
+"doing       high       05 Dec Website             "
+"done        medium            Website             "
+"todo        low               Website             "
+"in progress                   Website             "
+" projects › All   9 of 9 rows   esc back · ? help "

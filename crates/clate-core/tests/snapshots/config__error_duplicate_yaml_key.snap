@@ -1,0 +1,13 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"theme: nord\\ntheme: gruvbox\\n\")"
+---
+clate::config::invalid
+
+  × invalid YAML: `theme` is set twice
+   ╭─[clate.yaml:2:1]
+ 1 │ theme: nord
+ 2 │ theme: gruvbox
+   · ▲
+   · ╰── `theme` is set twice
+   ╰────

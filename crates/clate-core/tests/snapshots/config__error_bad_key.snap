@@ -1,0 +1,16 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"keys:\\n  quit: [q, ctrl+]\\n\")"
+---
+clate::config::invalid
+
+  × keys.quit[1]: `ctrl+` is missing a key after the last `+`
+   ╭─[clate.yaml:2:13]
+ 1 │ keys:
+ 2 │   quit: [q, ctrl+]
+   ·             ──┬──
+   ·               ╰── `ctrl+` is missing a key after the last `+`
+   ╰────
+  help: a key is one character (`x`, `G`, `/`) or a name: enter, esc, tab, backspace, delete,
+        insert, home, end, pageup, pagedown, up, down, left, right, space, f1 to f24. Modifiers go
+        in front: `ctrl+`, `alt+`, `shift+`

@@ -1,0 +1,16 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"databases:\\n  p:\\n    source: a.md\\n    fields:\\n      s:\\n        type: select\\n        options:\\n          - { value: a, color: purple }\\n\")"
+---
+clate::config::invalid
+
+  × databases.p.fields.s.options[0].color: unknown colour `purple`
+   ╭─[clate.yaml:8:32]
+ 7 │         options:
+ 8 │           - { value: a, color: purple }
+   ·                                ───┬──
+   ·                                   ╰── unknown colour `purple`
+   ╰────
+  help: a colour is a terminal colour name (black, red, green, yellow, blue, magenta, cyan, white,
+        gray, or bright- in front of any of them), a hex value like "#ff9e64" (in quotes, because
+        # starts a comment in YAML), or reset

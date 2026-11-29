@@ -1,0 +1,14 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"databases:\\n  p:\\n    source: { file: a.md, glob: \\\"*.md\\\" }\\n\")"
+---
+clate::config::invalid
+
+  × databases.p.source: a source has a `file` or a `glob`, not both
+   ╭─[clate.yaml:3:5]
+ 2 │   p:
+ 3 │     source: { file: a.md, glob: "*.md" }
+   ·     ───┬──
+   ·        ╰── a source has a `file` or a `glob`, not both
+   ╰────
+  help: a glob can match one file too: `glob: notes.md`

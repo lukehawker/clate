@@ -1,0 +1,14 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"databases:\\n  p:\\n    source: { section: Tasks }\\n\")"
+---
+clate::config::invalid
+
+  × databases.p.source: a source needs a `file` or a `glob`
+   ╭─[clate.yaml:3:5]
+ 2 │   p:
+ 3 │     source: { section: Tasks }
+   ·     ───┬──
+   ·        ╰── a source needs a `file` or a `glob`
+   ╰────
+  help: `file: notes.md` for one file, or `glob: "notes/*.md"` for several

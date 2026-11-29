@@ -1,0 +1,15 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"databases:\\n  p:\\n    source: a.md\\n    fields:\\n      due: { type: date, format: '%Q' }\\n\")"
+---
+clate::config::invalid
+
+  × databases.p.fields.due.format: `%Q` isn't a date format
+   ╭─[clate.yaml:5:34]
+ 4 │     fields:
+ 5 │       due: { type: date, format: '%Q' }
+   ·                                  ──┬─
+   ·                                    ╰── `%Q` isn't a date format
+   ╰────
+  help: use strftime codes for dates, like `%Y-%m-%d` or `%d %b` (strftime formatting failed: %Q
+        failed: requires IANA time zone identifier or time zone offset, but neither were present)

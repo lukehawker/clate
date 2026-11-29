@@ -1,0 +1,495 @@
+# Using clate
+
+- [Opening a file](#opening-a-file)
+- [The start screen](#the-start-screen)
+- [The screen](#the-screen)
+- [Moving around](#moving-around)
+- [Views](#views)
+- [Filtering](#filtering)
+- [Sorting and columns](#sorting-and-columns)
+- [Editing](#editing)
+- [Adding and deleting](#adding-and-deleting)
+- [Undo](#undo)
+- [Saving](#saving)
+- [Boards](#boards)
+- [Several files as one database](#several-files-as-one-database)
+- [Editing the file or the config yourself](#editing-the-file-or-the-config-yourself)
+- [Changing the config while the app is open](#changing-the-config-while-the-app-is-open)
+- [Other commands](#other-commands)
+
+Keys on this page are the defaults. Press `?` in the app to see yours, and
+see [`keys`](config.md#keys) to change them.
+
+## Opening a file
+
+```sh
+clate                          # the start screen: choose a database or file
+clate notes.md                 # open a file
+clate notes.md --view Board    # start in a view
+clate --db admin               # open a database by name
+```
+
+clate looks for `clate.yaml` in the file's folder and the folders above
+it. Without one, you get a single table showing every field. Run `clate
+config init notes.md`, or press `,` in the app, to get a starter config
+with fields guessed from the file (see
+[Editing the file or the config yourself](#editing-the-file-or-the-config-yourself)).
+See [Config reference](config.md) for everything it can set.
+
+`--config PATH` uses another config file, and `--set key=value` changes one
+setting for this run, like `--set theme=nord`.
+
+## The start screen
+
+Run `clate` without a file to get a list of what you can open:
+
+```text
+ clate › ~/notes
+
+ Databases
+   tasks  todo.md                                            3 items
+   admin  todo.md › Admin                                     1 item
+   New database…
+
+ Files
+   README.md                                                no items
+   notes/ideas.md                                             1 item
+   todo.md                                                   3 items
+   New file…
+
+ 2 databases · 3 files    enter open · / filter · n new file · ? help
+```
+
+- **Databases** are the ones in the config for this folder, and in any
+  `clate.yaml` in the folders below it.
+- **Files** are the Markdown files in this folder and the folders below
+  it, as deep as `home.max_depth` (3 by default). Hidden files and folders
+  are left out, and so is anything a `.gitignore` or `.ignore` file leaves
+  out. Each file's items are counted with the config for its folder.
+- A config with a mistake is listed at the top. Enter shows the error.
+
+Enter opens the selected database or file. `/` filters the list as you
+type, and Esc clears the filter. **New file…** (or `n`) makes an empty
+Markdown file with the name you type, adding `.md` if it doesn't have an
+extension, and opens it. A name with folders in it, like `lists/shopping`,
+makes the folders too, and a file that's already there is opened as it is.
+
+**New database…** (or `N`) adds a database to this folder's
+`clate.yaml`, making the file if there isn't one:
+
+1. Type its source: a Markdown file (`todo`, with `.md` added), or a glob
+   for several files (`notes/*.md`). It starts with the selected file, if
+   one is selected. Below the bar, it says how many files a glob matches,
+   or that a file will be made.
+2. Type its name. It starts with the file's name, or the glob's first
+   folder.
+
+Its fields are guessed from the files, as `clate config init` does, and
+the database opens. The rest of `clate.yaml`, comments and all, is left
+as it was. Change its fields and views afterwards with `,` (see below).
+
+`e` opens the selected file in your editor, and `,` opens the config: the
+selected database's, at its line, or this folder's. A config with a
+mistake opens at the mistake. See
+[Editing the file or the config yourself](#editing-the-file-or-the-config-yourself).
+
+From inside a database, Esc (or Backspace) backs out one step at a time:
+it closes an error message if there is one, then clears the filter if
+you've set one, then goes back to the start screen. If there are unsaved
+edits, you're asked whether to save them first. The list is made again
+each time, so new files show up.
+
+## The screen
+
+```text
+ All │ Board │ Due soon │ High priority, not started
+
+Task                                     status      priority ▼ due    section ▲
+Redesign landing page                    doing       high       05 Dec Website
+Update opening hours                     done        medium            Website
+Fix booking form                         todo        low               Website
+Write FAQ section                        in progress                   Website
+Plain item with no attributes yet                                      Website
+Order supplies                           waiting     high              Admin
+Renew domain                             todo                   31 Dec Admin
+Numbered item                            todo                          Admin
+Other numbered style                     done                          Admin
+
+ projects › All   9 of 9 rows                                 esc back · ? help
+```
+
+- **Along the top**, the database's views. The current one is underlined.
+- **The table** has a row for each item and a column for each field. `▲`
+  and `▼` mark the fields it's sorted by. Select values are shown in their
+  options' colours, and values that don't fit their field's type in the
+  theme's warning colour.
+- **The status bar** shows the database and view, how many rows are shown
+  out of how many the database has, `● unsaved` if there are edits that
+  aren't saved, and the filter and sort you've set. Messages appear here
+  after an action: notes go away at the next key press, and errors stay
+  until something replaces them, or you press Esc. On the right, Esc goes
+  back to the start screen, and `?` lists the keys that work on the screen
+  you're on, with what they do and their names in the config. That hint is
+  left out while a message needs the room.
+
+The table scrolls down to keep the selected row on screen, and sideways to
+keep the selected column on screen. A column that only partly fits is cut
+off with `…`.
+
+## Moving around
+
+| Key | Does |
+|---|---|
+| `↑` `↓` or `k` `j` | Previous or next row |
+| `←` `→` or `h` `l` | Previous or next column |
+| `g` / `G`, or Home / End | First or last row |
+| ctrl+u / ctrl+d, or PageUp / PageDown | Up or down a screen |
+| `?` | The keys that work here, and what they do |
+| `q` or ctrl+c | Quit. Closes a list or question first. |
+
+## Views
+
+`tab` and `shift+tab` go to the next and previous view, and `v` shows a
+list of them. Views are set up in the config: see [Views](config.md#views).
+
+Each view remembers its selected row, and the filter, sort and columns you
+choose in the app, while you switch between views. They're forgotten when
+you quit. To keep them, put them in the config.
+
+## Filtering
+
+Press `/` to open the filter bar, and type a filter on one line:
+
+```text
+status: todo
+status: {not: done}, due: {before: +7d}
+priority: {in: [high, medium]}
+title: {contains: invoice}
+any: [{priority: high}, {status: waiting}]
+```
+
+Rows are filtered as you type. While the text isn't a valid filter, the
+lines above the bar say what's wrong and how to fix it, and the last valid
+filter stays applied:
+
+```text
+  priority: `lw` isn't one of the options
+  options: `low`, `medium`, `high`. Did you mean `low`?
+/ priority: lw
+```
+
+Enter keeps the filter, and Esc puts back the one you had before. The
+filter bar's filter is added to the view's own filter, so it narrows down
+what the view shows. To remove it, press Esc, or open the bar, delete the
+text and press Enter. All the operators are in [Filters](config.md#filters).
+
+## Sorting and columns
+
+`s` shows a list of fields. Choosing one sorts by it; choosing it again
+sorts the other way; "The view's own sort" goes back to the view's.
+
+`c` shows a list of fields with `[x]` next to the ones shown. Enter shows
+or hides the selected one, and the list stays open so you can change
+several. A column you turn on goes at the end. "The view's own columns"
+goes back to the view's.
+
+## Editing
+
+Press Enter to edit the selected cell. What you get depends on the field's
+type.
+
+**Text, numbers, dates and titles** are edited in a bar at the bottom of
+the screen, which starts with the current value:
+
+```text
+  → 2026-12-05
+due: +1w
+```
+
+- The value is checked as you type. If it's wrong, the lines above the bar
+  say why, and Enter does nothing until it's fixed.
+- When what will be written isn't what you typed, the line above shows
+  it: `+1w → 2026-12-05`, `HIGH → high`.
+- Dates can be typed as `2026-12-05`, or relative to today: `today`,
+  `tomorrow`, `+3d`, `-1w`, `+1m`.
+- Numbers are plain decimals: `12`, `-3`, `18.50`.
+- An empty value removes the attribute from the line.
+- Enter saves the value and Esc leaves it as it was. Left and right, Home
+  and End, Backspace and Delete edit the text.
+
+**Select and bool fields** open a list of values. The current one is
+marked with `•`.
+
+```text
+┌ status ──────────────────┐
+│   todo                   │
+│ • doing                  │
+│   in progress            │
+│   waiting                │
+│   done                   │
+│   (none)                 │
+│   Other…                 │
+└ enter choose · esc close ┘
+```
+
+`(none)` removes the attribute. For fields that aren't `strict`, the list
+also has values found elsewhere in the file, and "Other…" to type a new
+value. `strict` fields only offer their options.
+
+**Multi fields** open a list with `[x]` next to the item's values. `space`
+turns the selected value on or off, and Enter saves them all. "Other…" adds
+a value that isn't in the list.
+
+**The `done` column** is checked or unchecked by Enter. `space` does the
+same from any column.
+
+**The `section` column** opens a list of the file's headings, indented by
+level, with the item's own heading marked:
+
+```text
+┌ Move to section ─────────┐
+│   Projects               │
+│ •   Website              │
+│     Admin                │
+│     Notes                │
+│   New section…           │
+└ enter move · esc close ──┘
+```
+
+Choosing a heading moves the item, with its sub-items and any text that
+continues it, below the last item under that heading. "New section…" asks
+for a name, adds the heading at the end of the file (at the same level as
+the item's current heading), and moves the item under it. If the database
+is only one section of the file, an item moved to another section isn't
+part of it any more, and the status bar says so.
+
+**The `file` column**, in a database of [several files](#several-files-as-one-database),
+opens a list of its files, with "New file…" at the end, and moves the item
+to the one you choose.
+
+After an edit, the item stays selected. If it no longer matches the
+view's filter, it's hidden, and the status bar says so.
+
+Some edits are refused, because they would read back as something else: a
+title containing ` x:: y` would become an attribute. The bar explains why.
+See [What saving changes](markdown.md#what-saving-changes) for exactly what
+each edit does to the file.
+
+## Adding and deleting
+
+**`n` adds an item.** Type its title and press Enter, or Esc to add
+nothing.
+
+- It goes below the selected item, with the same indent and bullet.
+  Numbered items count up. If there are no rows, it goes after the last
+  item, or at the end of the database's section.
+- It gets a checkbox if the item above it has one.
+- It gets each field's `default`.
+- It gets the values the view's filter and the filter bar ask for with a
+  plain `field: value`, so it shows up in the view you added it in. In a
+  view filtered to `priority: high`, a new item gets `priority:: high`.
+
+**`a` adds a field to the selected item.** Choose one of the fields it
+doesn't have yet, or "New field…" to name one, then type its value.
+
+**`d` deletes the selected item**, with its sub-items and any text that
+continues it. If `editor.confirm_delete` is on (the default), it asks
+first, and says if lines under the item will go too.
+
+## Undo
+
+`u` undoes the last edit, and ctrl+r redoes it. Every edit is one step, and
+you can undo back to when the file was opened. Undo and redo are saved like
+any other edit.
+
+If the file is reloaded because it changed on disk, the edits from before
+can't be undone any more: undoing them would put back the old text over
+the change. In a database of several files, that's only the edits to the
+file that changed.
+
+## Saving
+
+With `editor.autosave` on (the default), every edit is saved straight away.
+
+With it off, the status bar shows `● unsaved` until you press ctrl+s. If
+you quit with unsaved edits, you're asked whether to save and quit, quit
+without saving, or cancel.
+
+### When the file changes on disk
+
+You can edit the file in another editor while clate is open, or press
+`e` to open it in yours (see
+[Editing the file or the config yourself](#editing-the-file-or-the-config-yourself)):
+
+- **If you have no unsaved edits**, clate reloads the file, keeps the
+  same item selected, and says "Reloaded notes.md."
+- **If you have unsaved edits**, it asks what to do:
+  - **Save my version over it**: your version replaces the file.
+  - **Load the version on disk**: your edits are lost.
+  - **Decide later**: nothing changes, and you'll be asked again when you
+    save.
+- **Before every save**, clate reads the file again. If it changed since
+  clate last read or saved it, you get the same question instead of the
+  file being overwritten. This catches changes even when the file watcher
+  misses them, like on some network drives.
+- **While you're editing** a value or choosing from a list, changes on disk
+  wait until you're done.
+
+## Boards
+
+A board view has a column for each value of a field, and a card for each
+item. See [Boards](config.md#boards) to set one up.
+
+```text
+todo 3                   doing 1                  in progress 1
+──────────────────────── ──────────────────────── ────────────────────────
+ Fix booking form         Redesign landing page    Write FAQ section
+ priority low             priority high
+                          due 05 Dec
+ Renew domain
+ due 31 Dec
+
+ Numbered item
+```
+
+- Each column shows its value, in the option's colour, and how many cards
+  it has. `(none)` is the column for items without a value.
+- A card shows its title, then the board's `card` fields that have a value.
+- `←` `→` (`h` `l`) go between columns and `↑` `↓` (`k` `j`) between cards.
+  The board scrolls sideways to keep the selected column on screen, and a
+  column scrolls down to keep the selected card on screen, with "↑ 2 more"
+  or "↓ 2 more" when cards are cut off.
+
+| Key | Does |
+|---|---|
+| `H` / `L`, or shift+`←` / shift+`→` | Move the card to the column on the left or right |
+| Enter | Choose a field of the card to edit |
+| `n` | Add a card to the selected column |
+| `c` | Choose the fields shown on cards |
+| `space`, `d`, `a`, `u` | Check off, delete, add a field, undo, as in a table |
+
+**Moving a card** changes the field the board is grouped by, so moving a
+card from `todo` to `doing` writes `status:: doing`. Moving it to `(none)`
+removes the field. On a `multi` field, the card's first value is replaced.
+On a board grouped by `done`, moving a card checks it off or unchecks it.
+On a board grouped by `section`, moving a card moves the item under that
+column's heading, as editing the `section` column does in a table; it
+can't be moved to `(none)`, since that's the items above the first
+heading. On a board grouped by `file`, moving a card moves the item to that
+column's file, and there's no `(none)` column. Cards can't be reordered within a column: they're in the view's
+`sort` order.
+
+**A new card** gets the selected column's value, so it shows up in that
+column.
+
+## Several files as one database
+
+A database can read every file a glob matches, like a folder of notes:
+
+```yaml
+databases:
+  notes:
+    source: { glob: "notes/**/*.md" }
+    views:
+      - { name: All, columns: [title, status, file] }
+      - { name: By file, type: board, group_by: file }
+```
+
+```text
+ All │ By file
+
+title                    status file
+Fix the gate             todo   notes/home.md
+Draft the quarterly plan doing  notes/work.md
+Review the budget        todo   notes/work.md
+
+ notes › All   3 of 3 rows                       esc back · ? help
+```
+
+Rows are in the order of the files' paths, then the items' order in each
+file, until a view sorts them.
+
+It works like a database of one file, with these differences:
+
+- **The `file` column** says which file each item is in. You can filter by
+  it (`file: notes/work.md`), sort by it, and group a board by it.
+- **Moving an item to another file:** Enter on its `file` cell lists the
+  files, with "New file…" at the end. On a board grouped by `file`, `H` and
+  `L` move the card to the next file. The item takes its sub-items with it,
+  and goes under a heading like its own if the file has one, or else below
+  its last item. Undo puts both files back.
+- **Each edit is saved to the item's own file**, and only the lines that
+  changed are written. Undo puts back the file it changed.
+- **New items** go below the selected item, in its file. With nothing
+  selected, they go in the first file, and the status bar says which. On a
+  board grouped by `file`, they go in the column's file.
+- **Files come and go:** a file that starts matching the glob while
+  clate is open is added ("Found notes/new.md."), and one that's deleted
+  or renamed is dropped, unless it has unsaved edits.
+- **Unsaved edits** in several files are saved together, and quitting
+  asks about "2 files" instead of one.
+- **Files that can't be read**, like ones that aren't UTF-8 text, are left
+  out, and the status bar names them.
+
+`clate notes/work.md` opens just that file, with the glob database's
+fields and views. See [Several files](config.md#several-files) for what a
+glob can match.
+
+## Editing the file or the config yourself
+
+- **`e`** opens the selected item's file in your editor, at the item's
+  line. With autosave off, save your edits first: the editor would open the
+  file without them.
+- **`,`** opens the config, at the database's settings. If the file you
+  opened has no database yet (it's using the default settings), one is
+  added for it to the folder's `clate.yaml` first, with fields guessed
+  from the file, and the file is made if there isn't one. In the config
+  error pop-up, `,` opens the file at the mistake.
+
+clate hands the terminal to the editor and waits. When the editor
+closes, clate reads the file or config again. The editor is `$VISUAL`, or
+`$EDITOR`, or else the first of nano, micro and vi that's installed; see
+[`external_editor`](config.md#external_editor) to use another, like VS
+Code.
+
+## Changing the config while the app is open
+
+When you save a config file, the app reloads it: themes, keys, fields and
+views change straight away, and each view keeps its selected row and the
+filter you set, by view name. If the config has a mistake, a pop-up shows
+the error, the app keeps using the old settings, and the pop-up closes
+once you fix it and save again.
+
+## Other commands
+
+| Command | Does |
+|---|---|
+| `clate dump FILE [--db NAME]` | Print the items as JSON, with values read by their field's type. |
+| `clate config init FILE [--force]` | Write `clate.yaml` next to the file, with fields guessed from it. |
+| `clate config check [FILE]` | Check the config and print every setting, combined from all layers. |
+| `clate config schema [PATH]` | Write the JSON Schema for config files, or print it with `-`. |
+
+`dump` is useful for scripts, or to see how clate reads a file:
+
+```json
+{
+  "file": "examples/sample.md",
+  "database": "projects",
+  "fields": [
+    { "name": "title", "label": "Task", "type": "title", "declared": true },
+    { "name": "status", "label": "status", "type": "select", "declared": true }
+  ],
+  "items": [
+    {
+      "line": 7,
+      "depth": 0,
+      "checkbox": null,
+      "title": "Redesign landing page",
+      "section": "Website",
+      "attrs": { "status": "doing", "priority": "high", "due": "2026-12-05" }
+    }
+  ]
+}
+```
+
+`line` counts from 1. `--config` and `--set` work with every command.

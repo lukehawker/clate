@@ -1,0 +1,676 @@
+# Config reference
+
+clate works without a config. A config file changes how it reads your
+Markdown, which fields and views you get, and how the app looks and
+behaves. This page lists every setting.
+
+- [Where config comes from](#where-config-comes-from)
+- [Checking a config](#checking-a-config)
+- [Top-level settings](#top-level-settings)
+- [`syntax`](#syntax)
+- [`editor`](#editor)
+- [`external_editor`](#external_editor)
+- [`databases`](#databases)
+- [Fields](#fields)
+- [Views](#views)
+- [Sorting](#sorting)
+- [Filters](#filters)
+- [Dates](#dates)
+- [`keys`](#keys)
+- [`home`](#home)
+- [`theme` and `themes`](#theme-and-themes)
+- [`defaults`](#defaults)
+
+A full example is in [`examples/clate.yaml`](../examples/clate.yaml),
+and the built-in defaults, with comments, are in
+[`defaults.yaml`](../crates/clate-core/src/config/defaults.yaml).
+
+---
+
+## Where config comes from
+
+Settings are read from these layers. Later layers win:
+
+1. **Built in.** Every setting has a default, built into clate.
+2. **Your user config**: `~/.config/clate/config.yaml`, or
+   `$XDG_CONFIG_HOME/clate/config.yaml` if that's set. Good for your theme
+   and keys.
+3. **The project config**: `clate.yaml`, found by looking in the Markdown
+   file's folder, then the folders above it. `--config PATH` uses a
+   different file instead.
+4. **`--set key=value`** on the command line. It can be given several
+   times.
+
+Each file only needs the settings it changes. Settings nested under a key
+are merged key by key: if your user config sets `editor: { autosave:
+false }`, the other `editor` settings keep their defaults. A list replaces
+the list from the layer before it instead of adding to it.
+
+`--set` takes a dotted path and a YAML value. Numbers in the path pick an
+item in a list:
+
+```sh
+clate notes.md --set editor.autosave=false
+clate notes.md --set theme=nord --set "keys.quit=[q, ctrl+q]"
+clate --set databases.projects.views.0.name=Everything
+```
+
+Text settings accept numbers and booleans too, so `options: [1, 2, 3]` and
+`default: 5` work.
+
+### Autocomplete in your editor
+
+clate comes with a JSON Schema for config files,
+[`schema/clate.schema.json`](../schema/clate.schema.json). Editors that
+use the YAML language server (VS Code with the YAML extension, Zed, Helix,
+Neovim) give completions and descriptions if the first line of your
+`clate.yaml` points at it:
+
+```yaml
+# yaml-language-server: $schema=path/to/clate.schema.json
+```
+
+`clate config schema [PATH]` writes the schema to a file, or prints it
+with `-`.
+
+## Checking a config
+
+```sh
+clate config check notes.md
+```
+
+This checks the config that applies to `notes.md` and prints every setting
+with the value it ends up with, after a list of the layers that were read.
+Leave out the file to check the config in the current folder.
+
+Mistakes are errors, not guesses. An error names the file and line, shows
+the YAML with the problem underlined, gives the setting's full name, and
+says what's allowed:
+
+```text
+  × databases.projects.fields.status.type: unknown value `selct`
+   ╭─[clate.yaml:12:15]
+11 │       status:
+12 │         type: selct
+   ·               ──┬──
+   ·                 ╰── unknown value `selct`
+   ╰────
+  help: allowed values: `auto`, `text`, `number`, `date`, `bool`, `select`, `multi`. Did you mean `select`?
+```
+
+While the app is open, it reloads the config when you save it. If the new
+config has a mistake, the app keeps using the old one and shows the error.
+
+`clate config init notes.md` writes a starter `clate.yaml` next to the
+file, with a field for every attribute in it. Attributes whose values
+repeat become `select` fields, and if there's one, you also get a board
+view grouped by it. `--force` replaces an existing `clate.yaml`.
+
+---
+
+## Top-level settings
+
+| Setting | Default | What it is |
+|---|---|---|
+| `version` | `1` | The config format's version. Only `1` exists. |
+| `syntax` | | How items and attributes are written. See [`syntax`](#syntax). |
+| `editor` | | Saving and reloading. See [`editor`](#editor). |
+| `external_editor` | `$VISUAL`, `$EDITOR`, then `nano`, `micro` or `vi` | Your own editor, for opening the Markdown file and the config. See [`external_editor`](#external_editor). |
+| `theme` | `clate` | The colour theme. See [`theme` and `themes`](#theme-and-themes). |
+| `themes` | five built-in themes | Your own themes, or changes to built-in ones. |
+| `keys` | | The key for every action. See [`keys`](#keys). |
+| `home` | | The start screen. See [`home`](#home). |
+| `defaults` | | What every database, field and view starts from. See [`defaults`](#defaults). |
+| `databases` | none | Your databases, by name. See [`databases`](#databases). |
+
+## `syntax`
+
+```yaml
+syntax:
+  separator: "::"
+  rows: top-level
+```
+
+| Setting | Default | What it is |
+|---|---|---|
+| `separator` | `"::"` | What goes between an attribute's key and its value: `status:: done`. It can't be empty, contain spaces, or start with a letter, digit, `_` or `-`. `~~` works too, but `~~x~~` is strikethrough in other Markdown tools. |
+| `rows` | `top-level` | Which list items are rows. `top-level`: items that aren't inside another item. `tagged`: items at any depth that have at least one attribute. `all`: every item, at any depth. |
+
+See [Markdown syntax](markdown.md) for how items are read.
+
+## `editor`
+
+```yaml
+editor:
+  autosave: true
+  confirm_delete: true
+  reload_delay_ms: 200
+```
+
+| Setting | Default | What it is |
+|---|---|---|
+| `autosave` | `true` | Save the file after every edit. If `false`, edits wait until you press `save` (ctrl+s), the status bar shows `● unsaved`, and quitting asks first. |
+| `confirm_delete` | `true` | Ask before deleting an item. |
+| `reload_delay_ms` | `200` | How long to wait after the Markdown file or a config file changes on disk before reloading it, in milliseconds. Editors often write a file several times when saving it. |
+
+## `external_editor`
+
+`open_file` (`e`) opens the selected item's file in your own editor, at the
+item's line, and `edit_config` (`,`) opens the config. clate hands the
+terminal to the editor, and when it closes, reads the file again.
+
+```yaml
+external_editor:
+  command: [$VISUAL, $EDITOR, nano, micro, vi]
+  args: ["+{line}", "{file}"]
+```
+
+| Setting | Default | What it is |
+|---|---|---|
+| `command` | `[$VISUAL, $EDITOR, nano, micro, vi]` | Commands to try, in order. `$NAME` is an environment variable, used if it's set; any other command is used if it's installed. A command can have arguments, separated by spaces, like `code --wait`. |
+| `args` | `["+{line}", "{file}"]` | The arguments after the command. `{file}` is the file's path, and `{line}` the line to start on. `+{line}` works for vi, Vim, Neovim, Helix, nano, Emacs and micro. |
+
+So with `$VISUAL` and `$EDITOR` unset, files open in nano, which lists its
+keys at the bottom (ctrl+o saves, ctrl+x quits), or else micro or vi. The
+first time clate picks one this way, the status bar says which, and how
+to choose another.
+
+For an editor that opens a window, use its option to wait until the file is
+closed, and its way of giving a line:
+
+```yaml
+external_editor:
+  command: ["code --wait"]          # VS Code; `zed --wait` and `subl --wait` are alike
+  args: ["--goto", "{file}:{line}"] # for Zed and Sublime Text: ["{file}:{line}"]
+```
+
+## `databases`
+
+A database is the list items of a Markdown file, of one section of it, or
+of every file a glob matches, with its fields and views. Databases have
+names of your choosing:
+
+```yaml
+databases:
+  projects:
+    source: notes.md
+    fields:
+      status: { type: select, options: [todo, doing, done] }
+    views:
+      - { name: All, type: table }
+      - { name: Board, type: board, group_by: status }
+
+  admin:
+    source: { file: notes.md, section: Admin }
+
+  everything:
+    source: { glob: "notes/**/*.md" }
+```
+
+| Setting | What it is |
+|---|---|
+| `source` | The Markdown file, as a path relative to the config file it's written in. Or `{ file, section }` for only the items under a heading, or `{ glob, section }` for several files. |
+| `fields` | Settings for fields, by attribute name. See [Fields](#fields). Attributes that aren't listed still show up, with a guessed type. |
+| `views` | The database's views. See [Views](#views). If you leave this out, you get `defaults.database.views`: one table called `Table`. |
+
+`source` as a map:
+
+| Setting | What it is |
+|---|---|
+| `file` | The Markdown file. |
+| `glob` | Instead of `file`: every Markdown file whose path matches this glob, relative to the config file's folder. |
+| `section` | Only the items under headings with this text, including the headings below them. With `glob`, in each file. |
+
+### Several files
+
+With `glob`, the database's rows are the items of every file that matches,
+in order of the files' paths. A glob matches paths from the config file's
+folder: `*` matches any name within a folder, `**` any number of folders,
+`?` one character, and `{a,b}` either `a` or `b`.
+
+| Glob | Matches |
+|---|---|
+| `notes/*.md` | the `.md` files in `notes`, but not in folders inside it |
+| `notes/**/*.md` | the `.md` files in `notes` and every folder inside it |
+| `**/*.md` | every `.md` file in the config file's folder and below |
+| `{inbox,projects/*}.md` | `inbox.md`, and the `.md` files in `projects` |
+
+Hidden files and folders (whose names start with `.`, like `.obsidian`)
+are skipped, and so is anything a `.gitignore` or `.ignore` file leaves
+out, as on the start screen. A file that isn't UTF-8 text is left out, and
+the status bar says so.
+
+Each item is edited and saved in its own file, and only the lines that
+changed are written, as with one file. Undo puts back each file as it was.
+While clate is open, files that start or stop matching are added or
+dropped, and the status bar says which; a file with unsaved edits is kept
+until it's saved, even if it's gone from disk.
+
+A new item goes below the selected one, in its file. If the view has no
+rows, it goes at the end of the first file (or with `section`, the first
+file with that heading), and the status bar says which file. On a board
+grouped by `file`, it goes in the column's file.
+
+A glob database has one more built-in field, `file`: the path of the file
+each item is in, from the config file's folder, like `notes/work.md`. It
+can be shown, filtered (`file: notes/work.md`), sorted and grouped by.
+Editing it moves the item to another file, or a new one; so does moving a
+card on a board grouped by `file`. In databases with one file, `file` is an
+ordinary attribute.
+
+An item moved to another file takes its sub-items and the lines that
+continue it, and goes:
+
+- with `section`, under that heading in the other file, which is added at
+  the end of the file if it isn't there;
+- otherwise under a heading with the same text as its own, if the other
+  file has one;
+- otherwise below the other file's last item.
+
+A new file's name is relative to the config file's folder, gets the first
+of `home.extensions` if it has none, and has to be one the glob matches.
+It's made, with its folders, when it's saved.
+
+**Which database opens:** `clate notes.md` opens the first database whose
+`source` is `notes.md`. If there's none, the first database whose `glob`
+matches it, with only that file, and if there's none of those either, the
+file with default settings. `clate` on its own opens the [start screen](guide.md#the-start-screen),
+to choose a database or file. `--db NAME` opens a database by name, and
+`--view NAME` the view to start in.
+
+---
+
+## Fields
+
+Every attribute in the file is a field. The built-in fields are:
+
+- `title`: the item's text before its first attribute;
+- `done`: the item's checkbox;
+- `section`: the heading above the item. Editing it moves the item under
+  another heading. It sorts in the order headings appear in the file.
+- `file`, in a database with a [glob](#several-files): the file the item is
+  in.
+
+Fields are shown in this order: `title`, `done`, the fields in the config,
+other attributes in the order they first appear in the file, then
+`section`, then `file`.
+
+```yaml
+fields:
+  title:    { label: Task, width: 40 }
+  status:
+    type: select
+    default: todo
+    options:
+      - { value: todo,  color: gray }
+      - { value: doing, color: blue }
+      - { value: done,  color: green }
+  priority: { type: select, strict: true, options: [low, medium, high] }
+  tags:     { type: multi, options: [home, work] }
+  due:      { type: date, format: "%d %b", default: +7d }
+  cost:     { type: number, decimals: 2 }
+  paid:     { type: bool }
+  owner:    { type: text, hidden: true }
+```
+
+Field names start with a letter and contain only letters, digits, `_` and
+`-`. `any`, `all` and `none` can't be field names: they combine conditions
+in filters.
+
+### Settings every field has
+
+| Setting | Default | What it is |
+|---|---|---|
+| `type` | `auto` | The field's type. See below. |
+| `label` | the field's name | The column header, and the name on cards. |
+| `width` | fits the values | The column width, in characters. |
+| `hidden` | `false` | Leave the field out of tables that don't list their `columns`. |
+| `default` | none | The value new items get. For a date, a date or a relative date like `today` or `+7d`. |
+
+The built-in fields accept `label`, `width` and `hidden`, and nothing else.
+
+### Types
+
+| Type | In the file | Settings |
+|---|---|---|
+| `auto` | anything | A type guessed from the values: `YYYY-MM-DD` is a date, a plain number (`12`, `-3`, `18.50`) is a number, `true`/`false` is a bool, and anything else is text. |
+| `text` | any text | |
+| `number` | `18.5` | `decimals`: how many decimals to show. Shown as written if not set. |
+| `date` | `2026-12-05` | `format`: how dates are shown, strftime-style. Default `"%Y-%m-%d"`. See [Dates](#dates). |
+| `bool` | `true` or `false` | |
+| `select` | one value | `options`, `strict` |
+| `multi` | `a, b, c` | `options`, `strict`, `separator` |
+
+`select` and `multi` settings:
+
+| Setting | Default | What it is |
+|---|---|---|
+| `options` | none | The options, in order. The order is used for sorting, for board columns, and for the lists you choose values from. An option is a value, or a map with the option's `value` and its `color`, which is a [colour](#colours): `{ value: done, color: green }`. |
+| `strict` | `false` | Only allow the options. The app only offers the options, and other values in the file are shown in the theme's `warning` colour. Without `strict`, the app also offers values found in the file, and you can type a new one. |
+| `separator` | `","` | `multi` only: what goes between values. When the app writes values, it puts a space after `,` and `;`, and a space either side of other separators: `a, b`, `a / b`. |
+
+A value that doesn't fit its field's type, like `cost:: lots` in a number
+field, is shown in the theme's `warning` colour, sorts after the values
+that fit, and can't be typed in the app.
+
+---
+
+## Views
+
+A database has one or more views, shown as tabs. Every view has:
+
+| Setting | Default | What it is |
+|---|---|---|
+| `name` | | The tab's name. Each view in a database needs its own. |
+| `type` | `table` | `table` or `board`. |
+| `sort` | none | The fields to sort by. See [Sorting](#sorting). |
+| `filter` | none | Only show the items that match. See [Filters](#filters). |
+
+### Tables
+
+| Setting | Default | What it is |
+|---|---|---|
+| `columns` | every field that isn't `hidden` | The columns, in order. |
+
+```yaml
+- name: Due soon
+  type: table
+  columns: [title, due, status]
+  filter: { status: { not: done }, due: { before: +14d } }
+  sort: [due]
+```
+
+### Boards
+
+A board has a column of cards for each value of a field. For a `select`
+field, there's a column for every option in order, then for other values
+found in the file, then `(none)` for items without a value. For other
+fields, there's a column for every value, sorted. A `multi` field is
+grouped by its first value.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `group_by` | | The field whose values are the columns. Required. |
+| `card` | none | The fields shown on each card, under its title. |
+| `hide_empty_groups` | `false` | Hide columns that have no cards. You can still move a card into one, which then shows again. |
+| `column_width` | `26` | How wide each column is, in characters, at least 8. If the columns don't fit, the board scrolls sideways. |
+
+```yaml
+- name: Board
+  type: board
+  group_by: status
+  card: [priority, due]
+  column_width: 24
+```
+
+## Sorting
+
+`sort` is a list of field names. A `-` in front sorts that field from
+highest to lowest:
+
+```yaml
+sort: [section, -priority, due]
+```
+
+Values are compared by their field's type: numbers as numbers, dates as
+dates, select options in the order of `options`, `section` in the order
+headings appear, and text ignoring case. Items without a value always come
+last. Items that compare the same stay in the order they're in the file.
+
+## Filters
+
+A filter is a map of fields to conditions. An item is shown if it matches
+every one:
+
+```yaml
+filter:
+  priority: high                          # the same as { eq: high }
+  status: { not_in: [done, waiting] }
+  due: { before: +7d }
+  owner: { empty: false }
+  any:                                    # at least one of these
+    - section: Website
+    - title: { contains: urgent }
+```
+
+| Operator | Matches items whose value |
+|---|---|
+| `eq` | is this. Writing the value alone means `eq`. |
+| `not` | isn't this. Items without a value match. |
+| `in` | is one of these: `{ in: [a, b] }`. |
+| `not_in` | isn't any of these. Items without a value match. |
+| `contains` | contains this text, ignoring case. For a `multi` field, one of its values contains it. |
+| `gt`, `gte`, `lt`, `lte` | is greater than, at least, less than, or at most this. |
+| `before`, `after` | is a date before or after this date. The date itself doesn't count. Date fields only. |
+| `empty` | `true`: has no value. `false`: has one. |
+
+Several operators on one field must all match: `due: { after: today,
+before: +7d }`.
+
+| Key | Matches if |
+|---|---|
+| `any` | at least one of its filters matches (OR). |
+| `all` | every one of its filters matches (AND). |
+| `none` | none of its filters match (NOT). |
+
+`any`, `all` and `none` take a list of filters, or a single one.
+
+Values are compared by the field's type, as for [sorting](#sorting): `cost:
+{ gt: 10 }` compares numbers, and `due: { lt: 2026-12-01 }` compares dates.
+Text and options are compared ignoring case, and `done: true` matches
+checked items. On a `multi` field, `eq` matches if any of the values is
+equal.
+
+**Filters that can't match are errors.** That covers a value that isn't
+one of a `strict` field's options, a value of the wrong type (`cost: { gt:
+lots }`), and `before` or `after` on a field that isn't a date. A view's
+filter is checked when the config loads, against the fields in the config.
+The app's filter bar checks against every field, so it also catches a
+field name that doesn't exist.
+
+The app's `/` filter bar takes the same filters written on one line:
+`status: doing, due: {before: +7d}`.
+
+## Dates
+
+Dates are written `YYYY-MM-DD` in the file. In filters and `default`, you
+can also write a date relative to today:
+
+| Written | Means |
+|---|---|
+| `today`, `yesterday`, `tomorrow` | that day |
+| `+3d`, `-3d` | 3 days from today, 3 days ago |
+| `+2w`, `-2w` | weeks |
+| `+1m`, `-1m` | months. Adding a month to the 31st gives the last day of a shorter month. |
+| `+1y`, `-1y` | years |
+| `2026-12-31` | that date |
+
+`format` sets how a date field is shown. It uses strftime codes:
+
+| Code | Shows | Code | Shows |
+|---|---|---|---|
+| `%Y` | `2026` | `%y` | `26` |
+| `%m` | `12` | `%b` / `%B` | `Dec` / `December` |
+| `%d` | `05` | `%e` | ` 5` |
+| `%a` / `%A` | `Sat` / `Saturday` | `%%` | `%` |
+
+So `"%d %b"` shows `05 Dec`, and `"%a %e %b %Y"` shows `Sat  5 Dec 2026`.
+The full list is in the
+[jiff documentation](https://docs.rs/jiff/latest/jiff/fmt/strtime/index.html).
+The format only changes how dates are shown: the file always has
+`YYYY-MM-DD`.
+
+---
+
+## `keys`
+
+Every action has a key, or a list of keys:
+
+```yaml
+keys:
+  toggle_done: [space, x]
+  quit: [q, ctrl+q]
+```
+
+A key is one character (`x`, `G`, `/`, `?`), or one of `enter`, `esc`,
+`tab`, `backspace`, `delete`, `insert`, `home`, `end`, `pageup`, `pagedown`,
+`up`, `down`, `left`, `right`, `space` and `f1` to `f24`. Put `ctrl+`,
+`alt+` or `shift+` in front for modifiers: `ctrl+r`, `shift+tab`,
+`alt+left`. An upper-case letter is the same as `shift+` that letter, so
+`G` and `shift+g` both mean Shift and G. Quote keys that YAML would read
+differently: `help: "?"`, `edit_config: ","`.
+
+| Action | Default | What it does |
+|---|---|---|
+| `move_up` | `up`, `k` | Previous row or card. |
+| `move_down` | `down`, `j` | Next row or card. |
+| `move_left` | `left`, `h` | Previous column. |
+| `move_right` | `right`, `l` | Next column. |
+| `first_row` | `home`, `g` | First row, or first card in the column. |
+| `last_row` | `end`, `G` | Last row, or last card in the column. |
+| `page_up` | `pageup`, `ctrl+u` | Up a screen. |
+| `page_down` | `pagedown`, `ctrl+d` | Down a screen. |
+| `edit` | `enter` | Edit the selected cell. On a board, choose a field of the card to edit. |
+| `toggle_done` | `space` | Check or uncheck the item. In a list of `multi` values, turn the selected value on or off. |
+| `new_item` | `n` | Add an item below the selected one. |
+| `delete_item` | `d` | Delete the selected item. |
+| `add_field` | `a` | Add a field to the selected item. |
+| `sort` | `s` | Sort by a field, until you quit. |
+| `filter` | `/` | Open the filter bar. |
+| `columns` | `c` | Show or hide columns, or on a board, choose the fields on cards, until you quit. |
+| `move_card_left` | `H`, `shift+left` | Move the card to the column on its left. |
+| `move_card_right` | `L`, `shift+right` | Move the card to the column on its right. |
+| `back` | `esc`, `backspace` | Back out one step: close an error message, then clear the filter, then go to the start screen, to open another file or database. |
+| `open_file` | `e` | Open the selected item's file in your editor, at its line. On the start screen, the selected file. See [`external_editor`](#external_editor). |
+| `edit_config` | `,` | Open the config in your editor: the file the database is in, at its line. For a file with default settings, a database for it is added to the folder's `clate.yaml` first, which is made if there isn't one. In a config error, opens the file at the mistake. |
+| `new_database` | `N` | On the start screen: add a database to the folder's `clate.yaml`. |
+| `next_view` | `tab` | Next view. |
+| `prev_view` | `shift+tab` | Previous view. |
+| `pick_view` | `v` | Choose a view from a list. |
+| `undo` | `u` | Undo the last edit. |
+| `redo` | `ctrl+r` | Redo what was undone. |
+| `save` | `ctrl+s` | Save, when `autosave` is off. |
+| `confirm` | `enter` | Choose in a list or question, or apply what's typed. |
+| `cancel` | `esc` | Close a list, question or bar without changing anything. |
+| `help` | `?` | List the keys that work on the screen you're on, what they do, and their names here. |
+| `quit` | `q`, `ctrl+c` | Quit. Closes a list or question first. |
+
+Actions can share a key if they're used in different places: `enter` is
+`edit` in the table and `confirm` in lists, questions and bars, and `esc`
+is `back` in the table and `cancel` in them. While you're
+typing in a bar, every plain character types itself, so `q` types a `q`;
+`confirm`, `cancel` and `quit` only work there with keys that aren't plain
+characters, like `enter`, `esc` and `ctrl+c`.
+
+---
+
+## `home`
+
+The start screen, which you get when you run `clate` without a file. It
+lists the databases in the configs it finds, and the Markdown files in the
+current folder and the folders below it. Hidden files and folders are
+skipped, and so is anything a `.gitignore` or `.ignore` file leaves out.
+
+```yaml
+home:
+  extensions: [md, markdown]
+  max_depth: 3
+```
+
+| Setting | Default | What it is |
+|---|---|---|
+| `extensions` | `[md, markdown]` | The extensions of the files to list. Case doesn't matter, and a leading `.` is fine. The first one is added to the names of new files that don't have one. |
+| `max_depth` | `3` | How many folders below the current one to look in. `0` is only the current folder. |
+
+---
+
+## `theme` and `themes`
+
+```yaml
+theme: nord
+```
+
+The built-in themes are:
+
+- `clate` (the default): a dark navy background, with an orange accent.
+  It's tokyo-night's colours, apart from the accent.
+- `terminal`: your terminal's own colours, for a light terminal, or to
+  match the rest of it.
+- `tokyo-night`, `gruvbox` and `nord`.
+
+`themes` adds themes or changes built-in ones. A theme with `base` starts
+from another theme and only needs the slots it changes. A theme without
+`base` must set every slot.
+
+```yaml
+theme: mine
+themes:
+  mine:
+    base: clate
+    accent: "#7aa2f7"
+    selection: { bg: "#3b4261", bold: true }
+  nord:                     # change part of a built-in theme
+    accent: yellow
+```
+
+| Slot | Used for |
+|---|---|
+| `bg` | the background |
+| `fg` | text |
+| `muted` | secondary text: other tabs, hints, labels on cards |
+| `accent` | the current tab, prompts, the selected board column's rule |
+| `border` | borders and separators |
+| `selection` | the selected row, card and list line |
+| `header` | column headers and titles |
+| `error` | errors |
+| `warning` | values that don't fit their field, and `● unsaved` |
+| `success` | messages after an action |
+
+A slot is a colour or a style. A colour on its own sets the background for
+`bg` and `selection`, and the text colour for the other slots. A style is a
+map:
+
+| Setting | What it is |
+|---|---|
+| `fg` | the text colour |
+| `bg` | the background colour |
+| `bold`, `italic`, `underline`, `dim`, `reversed` | `true` or `false` |
+
+### Colours
+
+A colour is one of:
+
+- a terminal colour: `black`, `red`, `green`, `yellow`, `blue`, `magenta`,
+  `cyan`, `white`, or the same with `bright-` in front (`bright-black`,
+  `bright-red`, `bright-green`, `bright-yellow`, `bright-blue`,
+  `bright-magenta`, `bright-cyan`, `bright-white`). `gray` and `grey` mean
+  `bright-black`;
+- a hex value, in quotes: `"#ff9e64"`;
+- `reset`: the terminal's own colour.
+
+Terminal colours follow your terminal's palette, so they suit any theme.
+Select options use the same colours: `{ value: done, color: green }`.
+
+---
+
+## `defaults`
+
+`defaults` holds what every database, field and view starts from. Anything
+set on the database, field or view itself replaces it. Change these to set
+something everywhere at once:
+
+```yaml
+defaults:
+  date: { format: "%d %b" }       # every date field
+  board: { column_width: 30 }     # every board
+```
+
+| Setting | What it holds | Built-in value |
+|---|---|---|
+| `database` | `fields` and `views` for every database | no fields, and `views: [{ name: Table, type: table }]` |
+| `field` | settings for every field | `type: auto`, `hidden: false` |
+| `date` | settings for date fields | `format: "%Y-%m-%d"` |
+| `select` | settings for select fields | `options: []`, `strict: false` |
+| `multi` | settings for multi fields | `options: []`, `strict: false`, `separator: ","` |
+| `view` | settings for every view | `type: table`, `sort: []` |
+| `board` | settings for board views | `card: []`, `hide_empty_groups: false`, `column_width: 26` |

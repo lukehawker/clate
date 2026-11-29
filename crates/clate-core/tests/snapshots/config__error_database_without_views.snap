@@ -1,0 +1,14 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"databases:\\n  p:\\n    source: a.md\\n    views: []\\n\")"
+---
+clate::config::invalid
+
+  × databases.p.views: a database needs at least one view
+   ╭─[clate.yaml:4:5]
+ 3 │     source: a.md
+ 4 │     views: []
+   ·     ──┬──
+   ·       ╰── a database needs at least one view
+   ╰────
+  help: leave `views` out to get the default view, `defaults.database.views`

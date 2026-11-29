@@ -1,0 +1,22 @@
+---
+source: crates/clate/tests/ui.rs
+expression: "screen(&app, 50, 18)"
+---
+" Table                                            "
+"                                                  "
+"title done section                                "
+"┌ Config error ──────────────────────────────────┐"
+"│ clate::config::invalid                         │"
+"│                                                │"
+"│   × theme: unknown theme `tokyo-nite`          │"
+"│    ╭─[clate.yaml:1:8]                          │"
+"│  1 │ theme: tokyo-nite   # a comment long enoug│"
+"│    ·        ─────┬────                         │"
+"│    ·             ╰── unknown theme `tokyo-nite`│"
+"│    ╰────                                       │"
+"│   help: themes: clate, terminal, tokyo-        │"
+"│         night, gruvbox, nord. Did you mean     │"
+"│         `tokyo-night`?                         │"
+"└ esc close ─────────────────────────────────────┘"
+"                                                  "
+" todo › Table   1 of 1 rows  The config has a mi… "

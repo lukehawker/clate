@@ -1,0 +1,14 @@
+---
+source: crates/clate-core/tests/config.rs
+assertion_line: 603
+expression: "error_for(\"databases:\\n  p:\\n    source: a.md\\n    fields:\\n      cost: { type: number }\\n    views:\\n      - name: V\\n        filter: { cost: { lt: cheap } }\\n\")"
+---
+clate::config::invalid
+
+  × databases.p.views[0].filter.cost.lt: `cheap` isn't a number
+   ╭─[clate.yaml:8:31]
+ 7 │       - name: V
+ 8 │         filter: { cost: { lt: cheap } }
+   ·                               ──┬──
+   ·                                 ╰── `cheap` isn't a number
+   ╰────

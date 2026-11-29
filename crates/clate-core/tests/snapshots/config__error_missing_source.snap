@@ -1,0 +1,14 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"databases:\\n  projects:\\n    fields:\\n      status: { type: text }\\n\")"
+---
+clate::config::invalid
+
+  × databases.projects.source: missing setting `source`
+   ╭─[clate.yaml:2:3]
+ 1 │ databases:
+ 2 │   projects:
+   ·   ────┬───
+   ·       ╰── missing setting `source`
+ 3 │     fields:
+   ╰────

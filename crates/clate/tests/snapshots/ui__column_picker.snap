@@ -1,0 +1,20 @@
+---
+source: crates/clate/tests/ui.rs
+expression: "screen(&app, 70, 16)"
+---
+" All │ Board │ Due soon │ High priority, not started                  "
+"                                                                      "
+"Task                                     status      priority ▼ due   "
+"Redesign landing ┌ Columns ─────────────────────────┐high       05 Dec"
+"Update opening ho│ •   The view's own columns       │medium           "
+"Fix booking form │ [x] Task                         │low              "
+"Write FAQ section│ [ ] done                         │                 "
+"Plain item with n│ [x] status                       │                 "
+"Order supplies   │ [x] priority                     │high             "
+"Renew domain     │ [x] due                          │           31 Dec"
+"Numbered item    │ [ ] cost                         │                 "
+"Other numbered st│ [ ] owner                        │                 "
+"                 │ [x] section                      │                 "
+"                 └ enter show or hide · esc close ──┘                 "
+"                                                                      "
+" projects › All   9 of 9 rows                       esc back · ? help "

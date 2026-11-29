@@ -1,0 +1,18 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"keys:\\n  quitt: q\\n\")"
+---
+clate::config::invalid
+
+  × keys.quitt: unknown setting `quitt`
+   ╭─[clate.yaml:2:3]
+ 1 │ keys:
+ 2 │   quitt: q
+   ·   ──┬──
+   ·     ╰── unknown setting `quitt`
+   ╰────
+  help: settings allowed here: `move_up`, `move_down`, `move_left`, `move_right`, `first_row`,
+        `last_row`, `page_up`, `page_down`, `edit`, `toggle_done`, `new_item`, `delete_item`,
+        `add_field`, `sort`, `filter`, `columns`, `move_card_left`, `move_card_right`, `back`,
+        `open_file`, `edit_config`, `new_database`, `next_view`, `prev_view`, `pick_view`, `undo`,
+        `redo`, `save`, `confirm`, `cancel`, `help`, `quit`. Did you mean `quit`?

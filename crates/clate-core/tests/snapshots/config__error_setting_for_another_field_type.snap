@@ -1,0 +1,14 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"databases:\\n  projects:\\n    source: a.md\\n    fields:\\n      due:\\n        type: text\\n        format: '%d'\\n\")"
+---
+clate::config::invalid
+
+  × databases.projects.fields.due.format: unknown setting `format`
+   ╭─[clate.yaml:7:9]
+ 6 │         type: text
+ 7 │         format: '%d'
+   ·         ───┬──
+   ·            ╰── unknown setting `format`
+   ╰────
+  help: settings allowed here: `label`, `width`, `hidden`, `default`

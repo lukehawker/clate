@@ -1,0 +1,16 @@
+---
+source: crates/clate/tests/ui.rs
+expression: "screen(&app, 44, 12)"
+---
+" All │ Board │ Due soon │ High priority, not"
+"                                            "
+"Task                                     st…"
+"Redesign landing page                    do…"
+"Update opening hours                     do…"
+"Fix booking form                         to…"
+"  due.bfore: unknown operator `bfore` (did  "
+"  you mean `before`?)                       "
+"  operators: eq, not, in, not_in, contains, "
+"  gt, gte, lt, lte, before, after, empty    "
+"/ due: {bfore: today}                       "
+" projects › All   9 of 9 rows               "

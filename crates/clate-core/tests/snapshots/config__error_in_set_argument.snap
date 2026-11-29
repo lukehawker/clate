@@ -1,0 +1,12 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: render(&err)
+---
+clate::config::invalid
+
+  × editor.autosave: expected `true` or `false`, found `maybe`
+   ╭─[--set:1:17]
+ 1 │ editor.autosave=maybe
+   ·                 ──┬──
+   ·                   ╰── expected `true` or `false`, found `maybe`
+   ╰────

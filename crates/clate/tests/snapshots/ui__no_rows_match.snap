@@ -1,0 +1,12 @@
+---
+source: crates/clate/tests/ui.rs
+expression: "screen(&app, 70, 8)"
+---
+" All │ Board │ Due soon │ High priority, not started                  "
+"                                                                      "
+"Task                                     status priority ▼ due sectio…"
+"                       No rows match the filter.                      "
+"                                                                      "
+"                                                                      "
+"                                                                      "
+" projects › All   0 of 9 rows  filter: status: nothing-like-this      "

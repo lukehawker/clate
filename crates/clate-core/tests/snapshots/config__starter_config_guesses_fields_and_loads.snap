@@ -1,0 +1,26 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: yaml
+---
+# clate config, made by `clate config init`.
+# Every setting is optional: anything left out uses the built-in default.
+# `clate config check` shows every setting with its value.
+
+version: 1
+
+databases:
+  sample:
+    source: sample.md
+    fields:
+      status: { type: select, options: [doing, todo, done, in progress, waiting] }
+      priority: { type: select, options: [high, low, medium] }
+      due: { type: date }
+      owner: { type: text }
+      cost: { type: number }
+    views:
+      - name: All
+        type: table
+      - name: Board
+        type: board
+        group_by: status
+        card: [priority, due]

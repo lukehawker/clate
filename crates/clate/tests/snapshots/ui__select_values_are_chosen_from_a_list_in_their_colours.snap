@@ -1,0 +1,20 @@
+---
+source: crates/clate/tests/ui.rs
+expression: terminal.backend().to_string()
+---
+" All │ Board │ Due soon │ High priority, not started                  "
+"                                                                      "
+"Task                                     status      priority ▼ due   "
+"Redesign landing page                    doing       high       05 Dec"
+"Update opening hours┌ status ────────────────────┐   medium           "
+"Fix booking form    │   todo                     │   low              "
+"Write FAQ section   │ • doing                    │ss                  "
+"Plain item with no a│   in progress              │                    "
+"Order supplies      │   waiting                  │   high             "
+"Renew domain        │   done                     │              31 Dec"
+"Numbered item       │   (none)                   │                    "
+"Other numbered style│   Other…                   │                    "
+"                    └ enter choose · esc close ──┘                    "
+"                                                                      "
+"                                                                      "
+" projects › All   9 of 9 rows                       esc back · ? help "

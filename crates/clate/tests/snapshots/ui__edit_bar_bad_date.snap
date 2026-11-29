@@ -1,0 +1,16 @@
+---
+source: crates/clate/tests/ui.rs
+expression: "screen(&app, 60, 12)"
+---
+" All │ Board │ Due soon │ High priority, not started        "
+"                                                            "
+"status      priority ▼ due    section ▲                     "
+"doing       high       05 Dec Website                       "
+"done        medium            Website                       "
+"todo        low               Website                       "
+"in progress                   Website                       "
+"  `+1wx` isn't a date                                       "
+"  a date is YYYY-MM-DD, or relative to today: today,        "
+"  yesterday, tomorrow, +7d, -2w, +1m, +1y                   "
+"due: +1wx                                                   "
+" projects › All   9 of 9 rows             esc back · ? help "

@@ -1,0 +1,180 @@
+# clate's built-in defaults: every setting, with its default value.
+#
+# Your own config files only need the settings you want to change. They're
+# loaded on top of this file, in this order (later ones win):
+#
+#   1. this file, built into clate
+#   2. ~/.config/clate/config.yaml (or $XDG_CONFIG_HOME/clate/config.yaml)
+#   3. clate.yaml, found by searching upward from the Markdown file's folder
+#   4. --set key=value on the command line
+#
+# Settings nested under a key are merged key by key. A list replaces the list
+# before it instead of being added to it.
+
+version: 1
+
+# How list items and attributes are written in the Markdown file.
+syntax:
+  separator: "::"          # what goes between a key and its value: `status:: done`
+  rows: top-level          # which items are rows: top-level | tagged | all
+
+editor:
+  autosave: true           # save after every edit
+  confirm_delete: true     # ask before deleting an item
+  reload_delay_ms: 200     # wait this long after a file changes before reloading it
+
+# The editor that open_file (e) and edit_config (,) open files in.
+external_editor:
+  command: [$VISUAL, $EDITOR, nano, micro, vi]   # the first one that's set or installed; it can have arguments, like "code --wait"
+  args: ["+{line}", "{file}"]       # {file} is the file, {line} the line to start on
+
+theme: clate              # clate | terminal | tokyo-night | gruvbox | nord, or one of yours
+
+# Each theme sets these slots: bg, fg, muted, accent, border, selection,
+# header, error, warning, success. A slot is a colour or a style:
+#
+#   accent: blue
+#   selection: { bg: "#283457", bold: true }
+#
+# A colour on its own sets the background for `bg` and `selection`, and the
+# text colour for the others. A colour is a terminal colour name (black, red,
+# green, yellow, blue, magenta, cyan, white, gray, or bright- in front of any
+# of them), a hex value like "#ff9e64" (in quotes), or reset for the
+# terminal's own colour. Styles can also set bold, italic, underline, dim and
+# reversed.
+#
+# Add your own themes under `themes:`. A theme with `base: <name>` starts
+# from that theme and only needs the slots it changes.
+themes:
+  clate:                  # clate's own: tokyo-night's colours, with an orange accent
+    bg: "#1a1b26"
+    fg: "#c0caf5"
+    muted: "#565f89"
+    accent: "#ff9e64"
+    border: "#3b4261"
+    selection: { bg: "#283457", bold: true }
+    header: { fg: "#bb9af7", bold: true }
+    error: "#f7768e"
+    warning: "#e0af68"
+    success: "#9ece6a"
+  terminal:                # uses your terminal's own colours
+    bg: reset
+    fg: reset
+    muted: bright-black
+    accent: blue
+    border: bright-black
+    selection: { reversed: true }
+    header: { bold: true }
+    error: red
+    warning: yellow
+    success: green
+  tokyo-night:
+    bg: "#1a1b26"
+    fg: "#c0caf5"
+    muted: "#565f89"
+    accent: "#7aa2f7"
+    border: "#3b4261"
+    selection: { bg: "#283457", bold: true }
+    header: { fg: "#bb9af7", bold: true }
+    error: "#f7768e"
+    warning: "#e0af68"
+    success: "#9ece6a"
+  gruvbox:
+    bg: "#282828"
+    fg: "#ebdbb2"
+    muted: "#928374"
+    accent: "#83a598"
+    border: "#504945"
+    selection: { bg: "#3c3836", bold: true }
+    header: { fg: "#fabd2f", bold: true }
+    error: "#fb4934"
+    warning: "#fe8019"
+    success: "#b8bb26"
+  nord:
+    bg: "#2e3440"
+    fg: "#d8dee9"
+    muted: "#4c566a"
+    accent: "#88c0d0"
+    border: "#3b4252"
+    selection: { bg: "#434c5e", bold: true }
+    header: { fg: "#81a1c1", bold: true }
+    error: "#bf616a"
+    warning: "#ebcb8b"
+    success: "#a3be8c"
+
+# Every action, with its keys. An action takes a key or a list of keys.
+# Keys: one character (x, G, /), or enter, esc, tab, backspace, delete,
+# insert, home, end, pageup, pagedown, up, down, left, right, space, f1-f24.
+# Put ctrl+, alt+ or shift+ in front for modifiers: ctrl+r, shift+tab.
+keys:
+  move_up: [up, k]
+  move_down: [down, j]
+  move_left: [left, h]
+  move_right: [right, l]
+  first_row: [home, g]
+  last_row: [end, G]
+  page_up: [pageup, ctrl+u]
+  page_down: [pagedown, ctrl+d]
+  edit: enter
+  toggle_done: space
+  new_item: n
+  delete_item: d
+  add_field: a
+  sort: s
+  filter: /
+  columns: c
+  move_card_left: [H, shift+left]     # boards: move the card a column left
+  move_card_right: [L, shift+right]   # boards: move the card a column right
+  back: [esc, backspace]   # close a message, clear the filter, then go to the start screen
+  open_file: e             # open the item's file in your editor, at its line
+  edit_config: ","         # open clate.yaml in your editor
+  new_database: N          # start screen: add a database to clate.yaml
+  next_view: tab
+  prev_view: shift+tab
+  pick_view: v
+  undo: u
+  redo: ctrl+r
+  save: ctrl+s
+  confirm: enter
+  cancel: esc
+  help: "?"
+  quit: [q, ctrl+c]
+
+# The start screen, shown when you run clate without a file. It lists the
+# databases in the configs it finds, and the Markdown files in this folder
+# and the folders below it, skipping hidden ones and anything .gitignore
+# leaves out.
+home:
+  extensions: [md, markdown]   # which files are listed
+  max_depth: 3             # how many folders down to look: 0 is only this one
+
+# The settings every database, field and view starts from. Anything set on
+# the database, field or view itself replaces these.
+defaults:
+  database:
+    fields: {}
+    views:                 # the views of a database that doesn't list any
+      - name: Table
+        type: table
+  field:                   # every field
+    type: auto             # a field without a type gets one guessed from its values
+    hidden: false
+  date:                    # date fields
+    format: "%Y-%m-%d"     # how dates are shown, strftime-style
+  select:                  # select fields
+    options: []
+    strict: false          # reject values that aren't one of the options
+  multi:                   # multi fields
+    options: []
+    strict: false
+    separator: ","         # what goes between values
+  view:                    # every view
+    type: table
+    sort: []
+  board:                   # board views
+    card: []               # fields shown on each card
+    hide_empty_groups: false
+    column_width: 26       # characters
+
+# Databases, by name. See examples/clate.yaml.
+databases: {}

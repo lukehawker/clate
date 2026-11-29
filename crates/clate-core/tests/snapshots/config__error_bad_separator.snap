@@ -1,0 +1,14 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"syntax:\\n  separator: 'a b'\\n\")"
+---
+clate::config::invalid
+
+  × syntax.separator: `a b` can't be a separator
+   ╭─[clate.yaml:2:14]
+ 1 │ syntax:
+ 2 │   separator: 'a b'
+   ·              ──┬──
+   ·                ╰── `a b` can't be a separator
+   ╰────
+  help: a separator can't be empty, contain spaces, or start with a letter, digit, `_` or `-`

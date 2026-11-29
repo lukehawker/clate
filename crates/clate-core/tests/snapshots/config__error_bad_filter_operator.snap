@@ -1,0 +1,14 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"databases:\\n  p:\\n    source: a.md\\n    views:\\n      - name: V\\n        filter:\\n          due: { bfore: today }\\n\")"
+---
+clate::config::invalid
+
+  × databases.p.views[0].filter.due.bfore: unknown operator `bfore` (did you mean `before`?)
+   ╭─[clate.yaml:7:18]
+ 6 │         filter:
+ 7 │           due: { bfore: today }
+   ·                  ──┬──
+   ·                    ╰── unknown operator `bfore` (did you mean `before`?)
+   ╰────
+  help: operators: eq, not, in, not_in, contains, gt, gte, lt, lte, before, after, empty

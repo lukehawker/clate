@@ -1,0 +1,13 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"theme: tokio-night\\n\")"
+---
+clate::config::invalid
+
+  × theme: unknown theme `tokio-night`
+   ╭─[clate.yaml:1:8]
+ 1 │ theme: tokio-night
+   ·        ─────┬─────
+   ·             ╰── unknown theme `tokio-night`
+   ╰────
+  help: themes: clate, terminal, tokyo-night, gruvbox, nord. Did you mean `tokyo-night`?

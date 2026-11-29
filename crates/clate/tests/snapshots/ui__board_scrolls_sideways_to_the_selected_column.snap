@@ -1,0 +1,16 @@
+---
+source: crates/clate/tests/ui.rs
+expression: "screen(&app, 60, 12)"
+---
+" All │ Board │ Due soon │ High priority, not started        "
+"                                                            "
+"waiting 1                done 2                   (none) 1  "
+"──────────────────────── ──────────────────────── ──────────"
+" Order supplies           Update opening hours     Plain ite"
+" priority high            priority medium          attribute"
+"                                                            "
+"                          Other numbered style              "
+"                                                            "
+"                                                            "
+"                                                            "
+" projects › Board   9 of 9 cards          esc back · ? help "

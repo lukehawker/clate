@@ -1,0 +1,13 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"editor:\\n  autosave: [true\\n  confirm_delete: false\\n\")"
+---
+clate::config::invalid
+
+  × invalid YAML: illegal placement of ':' indicator
+   ╭─[clate.yaml:3:17]
+ 2 │   autosave: [true
+ 3 │   confirm_delete: false
+   ·                 ▲
+   ·                 ╰── illegal placement of ':' indicator
+   ╰────

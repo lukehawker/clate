@@ -1,0 +1,102 @@
+# yaml-language-server: $schema=../schema/clate.schema.json
+#
+# Example config for examples/sample.md, and the files in examples/notes/.
+# Every setting is optional. Anything left out falls back to the built-in
+# defaults (crates/clate-core/src/config/defaults.yaml).
+
+version: 1
+
+syntax:
+  separator: "::"
+  rows: top-level          # top-level | tagged | all
+
+editor:
+  autosave: true
+  confirm_delete: true
+  reload_delay_ms: 200
+
+theme: clate              # the default; or terminal, tokyo-night, gruvbox, nord, or one of yours
+
+themes:
+  mine:                    # your own: start from a built-in theme and change parts of it
+    base: clate           # use it with `theme: mine`
+    accent: "#7aa2f7"
+
+keys:                      # only the keys you want to change. Full list in defaults.yaml
+  toggle_done: [space, x]
+
+# external_editor:         # for `e` (open the file) and `,` (edit the config)
+#   command: ["code --wait"]
+#   args: ["--goto", "{file}:{line}"]
+
+home:                      # the start screen, when clate is run without a file
+  extensions: [md, markdown]
+  max_depth: 3             # folders below this one to look for files
+
+# defaults:                # what every database, field and view starts from
+#   date: { format: "%d %b" }
+
+databases:
+  projects:
+    source: sample.md      # relative to this file
+    fields:
+      title: { label: Task, width: 40 }
+      status:
+        type: select
+        default: todo
+        options:
+          - { value: todo,        color: gray }
+          - { value: doing,       color: blue }
+          - { value: in progress, color: blue }
+          - { value: waiting,     color: yellow }
+          - { value: done,        color: green }
+      priority:
+        type: select
+        strict: true
+        options: [low, medium, high]   # this order is used for sorting and board columns
+      due:   { type: date, format: "%d %b" }
+      cost:  { type: number, decimals: 2 }
+      owner: { type: text }
+
+    views:
+      - name: All
+        type: table
+        columns: [title, status, priority, due, section]
+        sort: [section, -priority]
+
+      - name: Board
+        type: board
+        group_by: status
+        card: [priority, due]
+        hide_empty_groups: false
+        column_width: 24     # characters; the board scrolls sideways if they don't fit
+
+      - name: Due soon
+        type: table
+        columns: [title, due, status]
+        filter:
+          status: { not: done }
+          due: { before: +14d }
+        sort: [due]
+
+      - name: High priority, not started
+        type: table
+        filter:
+          priority: high
+          any:
+            - status: todo
+            - status: waiting
+
+  admin:
+    source: { file: sample.md, section: Admin }
+    views:
+      - { name: Admin, type: table, sort: [due] }
+
+  notes:                   # every file in notes/, as one database
+    source: { glob: "notes/*.md" }   # `**` for the folders inside it too
+    fields:
+      status: { type: select, options: [todo, doing, waiting, done] }
+      due: { type: date, format: "%d %b" }
+    views:
+      - { name: All, type: table, columns: [title, status, due, file] }
+      - { name: By file, type: board, group_by: file, card: [status, due] }

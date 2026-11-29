@@ -1,0 +1,154 @@
+---
+source: crates/clate-core/tests/query.rs
+expression: "serde_json::to_string_pretty(&json).unwrap()"
+---
+{
+  "fields": [
+    {
+      "name": "title",
+      "label": "Task",
+      "type": "title",
+      "declared": true
+    },
+    {
+      "name": "done",
+      "label": "done",
+      "type": "done",
+      "declared": true
+    },
+    {
+      "name": "status",
+      "label": "status",
+      "type": "select",
+      "declared": true
+    },
+    {
+      "name": "priority",
+      "label": "priority",
+      "type": "select",
+      "declared": true
+    },
+    {
+      "name": "due",
+      "label": "due",
+      "type": "date",
+      "declared": true
+    },
+    {
+      "name": "cost",
+      "label": "cost",
+      "type": "number",
+      "declared": true
+    },
+    {
+      "name": "owner",
+      "label": "owner",
+      "type": "text",
+      "declared": true
+    },
+    {
+      "name": "section",
+      "label": "section",
+      "type": "section",
+      "declared": true
+    }
+  ],
+  "items": [
+    {
+      "line": 7,
+      "depth": 0,
+      "checkbox": null,
+      "title": "Redesign landing page",
+      "section": "Website",
+      "attrs": {
+        "status": "doing",
+        "priority": "high",
+        "due": "2026-12-05"
+      }
+    },
+    {
+      "line": 8,
+      "depth": 0,
+      "checkbox": false,
+      "title": "Fix booking form",
+      "section": "Website",
+      "attrs": {
+        "status": "todo",
+        "priority": "low"
+      }
+    },
+    {
+      "line": 9,
+      "depth": 0,
+      "checkbox": true,
+      "title": "Update opening hours",
+      "section": "Website",
+      "attrs": {
+        "status": "done",
+        "priority": "medium"
+      }
+    },
+    {
+      "line": 10,
+      "depth": 0,
+      "checkbox": null,
+      "title": "Write FAQ section",
+      "section": "Website",
+      "attrs": {
+        "status": "in progress",
+        "owner": "sam"
+      }
+    },
+    {
+      "line": 12,
+      "depth": 0,
+      "checkbox": null,
+      "title": "Plain item with no attributes yet",
+      "section": "Website",
+      "attrs": {}
+    },
+    {
+      "line": 16,
+      "depth": 0,
+      "checkbox": null,
+      "title": "Renew domain",
+      "section": "Admin",
+      "attrs": {
+        "status": "todo",
+        "due": "2026-12-31",
+        "cost": 18.5
+      }
+    },
+    {
+      "line": 17,
+      "depth": 0,
+      "checkbox": null,
+      "title": "Order supplies",
+      "section": "Admin",
+      "attrs": {
+        "status": "waiting",
+        "priority": "high"
+      }
+    },
+    {
+      "line": 18,
+      "depth": 0,
+      "checkbox": null,
+      "title": "Numbered item",
+      "section": "Admin",
+      "attrs": {
+        "status": "todo"
+      }
+    },
+    {
+      "line": 19,
+      "depth": 0,
+      "checkbox": null,
+      "title": "Other numbered style",
+      "section": "Admin",
+      "attrs": {
+        "status": "done"
+      }
+    }
+  ]
+}

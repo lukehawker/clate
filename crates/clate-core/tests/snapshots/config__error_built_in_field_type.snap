@@ -1,0 +1,14 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"databases:\\n  p:\\n    source: a.md\\n    fields:\\n      title: { type: number }\\n\")"
+---
+clate::config::invalid
+
+  × databases.p.fields.title.type: `title` is a built-in field, so its type can't be changed
+   ╭─[clate.yaml:5:22]
+ 4 │     fields:
+ 5 │       title: { type: number }
+   ·                      ───┬──
+   ·                         ╰── `title` is a built-in field, so its type can't be changed
+   ╰────
+  help: built-in fields accept `label`, `width` and `hidden`

@@ -1,0 +1,14 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"databases:\\n  p:\\n    source: a.md\\n    views:\\n      - name: V\\n        sort: ['--due']\\n\")"
+---
+clate::config::invalid
+
+  × databases.p.views[0].sort[0]: `--due` isn't a field to sort by
+   ╭─[clate.yaml:6:16]
+ 5 │       - name: V
+ 6 │         sort: ['--due']
+   ·                ───┬───
+   ·                   ╰── `--due` isn't a field to sort by
+   ╰────
+  help: write a field name, with a leading `-` to sort descending, like `-priority`

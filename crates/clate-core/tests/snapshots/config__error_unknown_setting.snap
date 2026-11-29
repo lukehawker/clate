@@ -1,0 +1,15 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"editor:\\n  autosave: true\\n  autosve: false\\n\")"
+---
+clate::config::invalid
+
+  × editor.autosve: unknown setting `autosve`
+   ╭─[clate.yaml:3:3]
+ 2 │   autosave: true
+ 3 │   autosve: false
+   ·   ───┬───
+   ·      ╰── unknown setting `autosve`
+   ╰────
+  help: settings allowed here: `autosave`, `confirm_delete`, `reload_delay_ms`. Did you mean
+        `autosave`?

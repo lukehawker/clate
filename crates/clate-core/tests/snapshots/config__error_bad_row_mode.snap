@@ -1,0 +1,14 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"syntax:\\n  rows: nested\\n\")"
+---
+clate::config::invalid
+
+  × syntax.rows: unknown value `nested`
+   ╭─[clate.yaml:2:9]
+ 1 │ syntax:
+ 2 │   rows: nested
+   ·         ───┬──
+   ·            ╰── unknown value `nested`
+   ╰────
+  help: allowed values: `top-level`, `tagged`, `all`

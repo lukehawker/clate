@@ -1,0 +1,16 @@
+---
+source: crates/clate/tests/ui.rs
+expression: "screen(&app, 70, 12)"
+---
+" All │ Board │ Due soon │ High priority, not started                  "
+"                                                                      "
+"Task                                     status      priority ▼ due   "
+"Redesign landing p┌ Delete ─────────────────────────┐high       05 Dec"
+"Update opening hou│ Delete “Redesign landing page”? │medium           "
+"Fix booking form  │                                 │low              "
+"Write FAQ section │ › Delete                        │                 "
+"Plain item with no│   Cancel                        │                 "
+"Order supplies    └ enter choose · esc close ───────┘high             "
+"Renew domain                             todo                   31 Dec"
+"Numbered item                            todo                         "
+" projects › All   9 of 9 rows                       esc back · ? help "

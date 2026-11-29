@@ -1,0 +1,15 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"databases:\\n  projects:\\n    source: a.md\\n    fields:\\n      status:\\n        type: selct\\n\")"
+---
+clate::config::invalid
+
+  × databases.projects.fields.status.type: unknown value `selct`
+   ╭─[clate.yaml:6:15]
+ 5 │       status:
+ 6 │         type: selct
+   ·               ──┬──
+   ·                 ╰── unknown value `selct`
+   ╰────
+  help: allowed values: `auto`, `text`, `number`, `date`, `bool`, `select`, `multi`. Did you mean
+        `select`?

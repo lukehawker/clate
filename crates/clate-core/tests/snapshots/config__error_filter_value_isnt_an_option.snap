@@ -1,0 +1,15 @@
+---
+source: crates/clate-core/tests/config.rs
+assertion_line: 596
+expression: "error_for(\"databases:\\n  p:\\n    source: a.md\\n    fields:\\n      priority: { type: select, strict: true, options: [low, high] }\\n    views:\\n      - name: V\\n        filter:\\n          any:\\n            - priority: { in: [low, hihg] }\\n\")"
+---
+clate::config::invalid
+
+  × databases.p.views[0].filter.any[0].priority.in[1]: `hihg` isn't one of the options
+    ╭─[clate.yaml:10:37]
+  9 │           any:
+ 10 │             - priority: { in: [low, hihg] }
+    ·                                     ──┬─
+    ·                                       ╰── `hihg` isn't one of the options
+    ╰────
+  help: options: `low`, `high`

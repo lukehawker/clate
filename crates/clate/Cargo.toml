@@ -1,0 +1,33 @@
+[package]
+name = "clate"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+# The library holds the app, so tests can use it. The binary is the CLI.
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "clate"
+path = "src/main.rs"
+doc = false
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+jiff = "1.0.3"
+clate-core = { version = "0.1.0", path = "../clate-core" }
+miette = { version = "7.6.0", features = ["fancy"] }
+notify = "8.2.2"
+notify-debouncer-mini = "0.7.0"
+ratatui = "0.30.2"
+serde_json = { version = "1.0.154", features = ["preserve_order"] }
+unicode-width = "0.2.3"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+insta = "1.49.0"
+tempfile = "3.27.0"

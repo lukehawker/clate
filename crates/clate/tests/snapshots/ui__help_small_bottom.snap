@@ -1,0 +1,20 @@
+---
+source: crates/clate/tests/ui.rs
+expression: "screen(&app, 44, 16)"
+---
+"┌ Keys ────────────────────────────────────┐"
+"│   v                 choose a view        │"
+"│   /                 filter               │"
+"│   s                 sort                 │"
+"│   c                 choose columns       │"
+"│                                          │"
+"│ Files                                    │"
+"│   e                 open in your editor  │"
+"│   ,                 edit the config      │"
+"│                                          │"
+"│ Leaving                                  │"
+"│   esc, backspace    back to the file list│"
+"│   q, ctrl+c         quit                 │"
+"│                                          │"
+"│ Change keys under `keys:` in clate.yaml. │"
+"└ esc close ───────────────────────────────┘"

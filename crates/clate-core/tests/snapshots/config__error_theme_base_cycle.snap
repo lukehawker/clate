@@ -1,0 +1,15 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"theme: a\\nthemes:\\n  a: { base: b }\\n  b: { base: a }\\n\")"
+---
+clate::config::invalid
+
+  × themes.a.base: these themes are each other's base: a → b → a
+   ╭─[clate.yaml:3:14]
+ 2 │ themes:
+ 3 │   a: { base: b }
+   ·              ┬
+   ·              ╰── these themes are each other's base: a → b → a
+ 4 │   b: { base: a }
+   ╰────
+  help: a theme's `base` can't lead back to itself

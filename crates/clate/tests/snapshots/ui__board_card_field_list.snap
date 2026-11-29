@@ -1,0 +1,20 @@
+---
+source: crates/clate/tests/ui.rs
+expression: "screen(&app, 70, 16)"
+---
+" All │ Board │ Due soon │ High priority, not started                  "
+"                                                                      "
+"todo 3                   doing 1                  in progress 1       "
+"────────────────────┌ Edit a field ───────────────┐───────────────────"
+" Fix booking form   │  Task      Fix booking form │Write FAQ section  "
+" priority low       │  done      [ ]              │                   "
+"                    │  status    todo             │                   "
+" Renew domain       │  priority  low              │                   "
+" due 31 Dec         │  due                        │                   "
+"                    │  cost                       │                   "
+" Numbered item      │  owner                      │                   "
+"                    │  section   Website          │                   "
+"                    └ enter edit · esc close ─────┘                   "
+"                                                                      "
+"                                                                      "
+" projects › Board   9 of 9 cards                    esc back · ? help "

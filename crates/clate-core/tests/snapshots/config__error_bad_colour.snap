@@ -1,0 +1,16 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"themes:\\n  nord:\\n    accent: '#ff9e6'\\n\")"
+---
+clate::config::invalid
+
+  × themes.nord.accent: `#ff9e6` isn't a colour: hex colours have 6 digits, like #ff9e64
+   ╭─[clate.yaml:3:13]
+ 2 │   nord:
+ 3 │     accent: '#ff9e6'
+   ·             ────┬───
+   ·                 ╰── `#ff9e6` isn't a colour: hex colours have 6 digits, like #ff9e64
+   ╰────
+  help: a colour is a terminal colour name (black, red, green, yellow, blue, magenta, cyan, white,
+        gray, or bright- in front of any of them), a hex value like "#ff9e64" (in quotes, because
+        # starts a comment in YAML), or reset
