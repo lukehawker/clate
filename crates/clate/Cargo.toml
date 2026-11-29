@@ -4,6 +4,11 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+description = "Your Markdown lists as tables and boards, in the terminal. Add `key:: value` to any list item, and edits save back to the file."
+readme = "../../README.md"
+keywords = ["markdown", "tui", "kanban", "terminal", "database"]
+categories = ["command-line-utilities", "text-processing"]
 
 # The library holds the app, so tests can use it. The binary is the CLI.
 [lib]
