@@ -143,6 +143,25 @@ fn a_glob_matches_paths_relative_to_its_folder() {
 }
 
 #[test]
+fn a_glob_can_leave_files_out() {
+    let dir = folder(&[
+        "notes/a.md",
+        "notes/b.md",
+        "notes/sub/c.md",
+        "notes/sub/d.md",
+    ]);
+    let exclude = ["notes/b.md".to_string(), "notes/sub/*".to_string()];
+    let glob = discover::Glob::excluding("notes/**/*.md", &exclude).unwrap();
+    assert_eq!(
+        paths(&discover::glob_files(dir.path(), &glob)),
+        vec!["notes/a.md"]
+    );
+    assert!(!glob.matches(std::path::Path::new("notes/sub/c.md")));
+    let error = discover::Glob::excluding("*.md", &["[a.md".to_string()]).unwrap_err();
+    assert!(error.contains("unclosed"), "{error}");
+}
+
+#[test]
 fn a_bad_glob_says_why() {
     let error = discover::Glob::new("notes/[a.md").unwrap_err();
     assert!(error.contains("unclosed"), "{error}");

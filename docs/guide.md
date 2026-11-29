@@ -400,12 +400,13 @@ column.
 
 ## Several files as one database
 
-A database can read every file a glob matches, like a folder of notes:
+A database can read every file a glob matches, like a folder of notes.
+`exclude` leaves files out (see [Several files](config.md#several-files)):
 
 ```yaml
 databases:
   notes:
-    source: { glob: "notes/**/*.md" }
+    source: { glob: "notes/**/*.md", exclude: [notes/archive.md] }
     views:
       - { name: All, columns: [title, status, file] }
       - { name: By file, type: board, group_by: file }

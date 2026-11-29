@@ -1220,7 +1220,10 @@ impl App {
     /// added if it has no extension. It has to be a file the glob matches
     /// that isn't there yet.
     fn new_file_path(&self, text: &str) -> Result<(std::path::PathBuf, String), Problem> {
-        let SourceFiles::Glob { folder, pattern } = &self.db.source.files else {
+        let SourceFiles::Glob {
+            folder, pattern, ..
+        } = &self.db.source.files
+        else {
             return Err(Problem::new(
                 "only a database with a glob has several files",
                 None,
@@ -1246,11 +1249,17 @@ impl App {
         {
             name = format!("{name}.{}", ext.trim_start_matches('.'));
         }
-        let matches = Glob::new(pattern).is_ok_and(|g| g.matches(std::path::Path::new(&name)));
-        if !matches {
+        let path = std::path::Path::new(&name);
+        if !Glob::new(pattern).is_ok_and(|g| g.matches(path)) {
             return Err(Problem::new(
                 format!("`{name}` isn't a file the database's glob matches"),
                 Some(format!("its glob is `{pattern}`")),
+            ));
+        }
+        if !self.db.source.files.glob().is_some_and(|g| g.matches(path)) {
+            return Err(Problem::new(
+                format!("`{name}` is left out of the database by its `exclude`"),
+                None,
             ));
         }
         let path = folder.join(&name);

@@ -854,6 +854,7 @@ impl Home {
                     files: SourceFiles::Glob {
                         folder: self.cwd.clone(),
                         pattern: pattern.clone(),
+                        exclude: Vec::new(),
                     },
                     section: None,
                 };
@@ -987,7 +988,9 @@ fn add_databases(
         let shown = |path: &Path| display(path.strip_prefix(cwd).unwrap_or(path));
         let mut source = match &db.source.files {
             SourceFiles::File(file) => shown(&cwd.join(file)),
-            SourceFiles::Glob { folder, pattern } => {
+            SourceFiles::Glob {
+                folder, pattern, ..
+            } => {
                 let folder = shown(folder);
                 if folder.is_empty() {
                     pattern.clone()

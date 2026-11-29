@@ -157,6 +157,15 @@ fn rows_come_from_every_file_the_glob_matches() {
 }
 
 #[test]
+fn excluded_files_are_left_out() {
+    let p = Project::new(&["databases.notes.source.exclude=[notes/sub/*]"]);
+    assert_eq!(p.titles(), vec!["one", "two"], "notes/sub/b.md is excluded");
+    let real = |p: &std::path::Path| std::fs::canonicalize(p).unwrap();
+    let watched: Vec<PathBuf> = p.app.watched_files().iter().map(|f| real(f)).collect();
+    assert!(!watched.contains(&real(&p.path("notes/sub/b.md"))));
+}
+
+#[test]
 fn files_that_cant_be_read_are_left_out_and_named() {
     let p = Project::with_files(&[("notes/a.md", A)], &[]);
     std::fs::write(p.path("notes/bad.md"), [0xff, 0xfe, 0x00]).unwrap();

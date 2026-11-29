@@ -1,0 +1,15 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"databases:\\n  n:\\n    source: { glob: \\\"*.md\\\", exclude: [ok.md, \\\"[bad.md\\\"] }\\n\")"
+---
+clate::config::invalid
+
+  × databases.n.source.exclude[1]: `[bad.md` isn't a glob that can be read: unclosed character
+  │ class; missing ']'
+   ╭─[clate.yaml:3:46]
+ 2 │   n:
+ 3 │     source: { glob: "*.md", exclude: [ok.md, "[bad.md"] }
+   ·                                              ────┬────
+   ·                                                  ╰── `[bad.md` isn't a glob that can be read: unclosed character class; missing ']'
+   ╰────
+  help: `*` matches within a folder, `**` any number of folders, and `{a,b}` either

@@ -634,7 +634,25 @@ fn check(
             .map_or_else(|| cwd.to_path_buf(), Path::to_path_buf);
         match &mut db.source.files {
             SourceFiles::File(file) => *file = base.join(&*file),
-            SourceFiles::Glob { folder, pattern } => {
+            SourceFiles::Glob {
+                folder,
+                pattern,
+                exclude,
+            } => {
+                for (i, pattern) in exclude.iter().enumerate() {
+                    if let Err(problem) = Glob::new(pattern) {
+                        let mut at = key_path(&["databases", name, "source", "exclude"]);
+                        at.push(Seg::Index(i));
+                        return Err(fail(
+                            at,
+                            format!("`{pattern}` isn't a glob that can be read: {problem}"),
+                            Some(
+                                "`*` matches within a folder, `**` any number of folders, and `{a,b}` either"
+                                    .to_string(),
+                            ),
+                        ));
+                    }
+                }
                 if let Err(problem) = Glob::new(pattern) {
                     return Err(fail(
                         key_path(&["databases", name, "source", "glob"]),

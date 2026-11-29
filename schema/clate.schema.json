@@ -1409,6 +1409,13 @@
               "type": "string",
               "description": "The Markdown files whose paths match this glob, like `notes/**/*.md`. `*` stays within a folder, and `**` matches any number of folders. Hidden and gitignored files are skipped."
             },
+            "exclude": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Globs for files to leave out, matched like `glob`: `[old.md, \"drafts/*\"]`."
+            },
             "section": {
               "type": "string",
               "description": "Only items under headings with this text, in each file, including the headings below them."

@@ -17,7 +17,7 @@ use clate_core::config::{
     self, Color, Config, Database, Filter, LoadOptions, Loaded, SortKey, Source, SourceFiles,
     Syntax, ViewConfig,
 };
-use clate_core::discover::{self, Glob};
+use clate_core::discover;
 use clate_core::fields::{Fields, Kind};
 use clate_core::query::Group;
 use clate_core::{Item, query};
@@ -463,10 +463,10 @@ pub fn read_source(source: &Source, syntax: &Syntax) -> miette::Result<(Collecti
             let file = FileDoc::new(path.clone(), file_name(path), text, syntax);
             Ok((Collection::new(vec![file]), Vec::new()))
         }
-        SourceFiles::Glob { folder, pattern } => {
+        SourceFiles::Glob { folder, .. } => {
             let mut files = Vec::new();
             let mut skipped = Vec::new();
-            for (path, name) in glob_paths(folder, pattern) {
+            for (path, name) in glob_paths(folder, &source.files) {
                 match read_markdown(&path) {
                     Ok(text) => files.push(FileDoc::new(path, name, text, syntax)),
                     Err(_) => skipped.push(name),
@@ -477,10 +477,11 @@ pub fn read_source(source: &Source, syntax: &Syntax) -> miette::Result<(Collecti
     }
 }
 
-/// The files a glob source matches now, with the names they're shown by:
-/// their paths from its folder, with `/` between folders.
-fn glob_paths(folder: &Path, pattern: &str) -> Vec<(PathBuf, String)> {
-    let Ok(glob) = Glob::new(pattern) else {
+/// The files a glob source matches now, leaving out its `exclude`, with the
+/// names they're shown by: their paths from its folder, with `/` between
+/// folders.
+fn glob_paths(folder: &Path, files: &SourceFiles) -> Vec<(PathBuf, String)> {
+    let Some(glob) = files.glob() else {
         // Checked when the config was loaded.
         return Vec::new();
     };

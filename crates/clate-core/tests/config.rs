@@ -290,6 +290,7 @@ fn example_config_loads() {
         SourceFiles::Glob {
             folder: std::fs::canonicalize(&examples).unwrap(),
             pattern: "notes/*.md".to_string(),
+            exclude: Vec::new(),
         }
     );
 
@@ -402,10 +403,32 @@ fn glob_sources_are_relative_to_the_config_file() {
         SourceFiles::Glob {
             folder: files.dir.path().to_path_buf(),
             pattern: "notes/**/*.md".to_string(),
+            exclude: Vec::new(),
         }
     );
     assert_eq!(source.section.as_deref(), Some("Tasks"));
     assert_eq!(source.file(), None);
+}
+
+#[test]
+fn a_glob_source_can_leave_files_out() {
+    let files = Files::new(&[
+        (
+            "clate.yaml",
+            "databases:\n  notes:\n    source: { glob: \"*.md\", exclude: [old.md, \"drafts/*\"] }\n",
+        ),
+        ("a.md", ""),
+        ("old.md", ""),
+    ]);
+    let loaded = files.load().unwrap();
+    let SourceFiles::Glob { exclude, .. } = &loaded.config.databases["notes"].source.files else {
+        panic!("a glob source");
+    };
+    assert_eq!(exclude, &vec!["old.md".to_string(), "drafts/*".to_string()]);
+    let (name, _) = loaded.config.database_for_file(&files.path("a.md"));
+    assert_eq!(name, "notes");
+    let (name, _) = loaded.config.database_for_file(&files.path("old.md"));
+    assert_eq!(name, "old", "left out of `notes`, so it gets its own");
 }
 
 #[test]
@@ -718,6 +741,20 @@ fn error_source_without_file_or_glob() {
 fn error_bad_glob() {
     insta::assert_snapshot!(error_for(
         "databases:\n  p:\n    source: { glob: \"notes/[a.md\" }\n"
+    ));
+}
+
+#[test]
+fn error_bad_exclude_glob() {
+    insta::assert_snapshot!(error_for(
+        "databases:\n  n:\n    source: { glob: \"*.md\", exclude: [ok.md, \"[bad.md\"] }\n"
+    ));
+}
+
+#[test]
+fn error_exclude_without_glob() {
+    insta::assert_snapshot!(error_for(
+        "databases:\n  n:\n    source: { file: a.md, exclude: [b.md] }\n"
     ));
 }
 

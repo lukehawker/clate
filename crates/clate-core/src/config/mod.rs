@@ -371,8 +371,26 @@ pub enum SourceFiles {
     /// One Markdown file.
     File(PathBuf),
     /// The files in `folder` and below whose paths from `folder` match
-    /// `pattern` (see [`crate::discover::Glob`]).
-    Glob { folder: PathBuf, pattern: String },
+    /// `pattern` and none of `exclude` (see [`crate::discover::Glob`]).
+    Glob {
+        folder: PathBuf,
+        pattern: String,
+        exclude: Vec<String>,
+    },
+}
+
+impl SourceFiles {
+    /// The glob a glob source matches files with, `exclude` included. `None`
+    /// for one file, or a glob that can't be read (loading the config
+    /// checks them).
+    pub fn glob(&self) -> Option<Glob> {
+        match self {
+            SourceFiles::Glob {
+                pattern, exclude, ..
+            } => Glob::excluding(pattern, exclude).ok(),
+            SourceFiles::File(_) => None,
+        }
+    }
 }
 
 impl Source {
@@ -761,12 +779,14 @@ impl Config {
             }
         }
         for (name, db) in &self.databases {
-            let SourceFiles::Glob { folder, pattern } = &db.source.files else {
+            let (SourceFiles::Glob { folder, .. }, Some(glob)) =
+                (&db.source.files, db.source.files.glob())
+            else {
                 continue;
             };
             let matches = wanted
                 .strip_prefix(real(folder))
-                .is_ok_and(|relative| Glob::new(pattern).is_ok_and(|g| g.matches(relative)));
+                .is_ok_and(|relative| glob.matches(relative));
             if matches {
                 let mut db = db.clone();
                 db.source.files = SourceFiles::File(path.to_path_buf());

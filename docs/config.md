@@ -226,6 +226,7 @@ databases:
 |---|---|
 | `file` | The Markdown file. |
 | `glob` | Instead of `file`: every Markdown file whose path matches this glob, relative to the config file's folder. |
+| `exclude` | With `glob`: globs for files to leave out, matched the same way, like `[old.md, "drafts/*"]`. |
 | `section` | Only the items under headings with this text, including the headings below them. With `glob`, in each file. |
 
 ### New items
@@ -258,6 +259,14 @@ folder: `*` matches any name within a folder, `**` any number of folders,
 | `notes/**/*.md` | the `.md` files in `notes` and every folder inside it |
 | `**/*.md` | every `.md` file in the config file's folder and below |
 | `{inbox,projects/*}.md` | `inbox.md`, and the `.md` files in `projects` |
+
+To leave some files out, list them, or globs for them, in `exclude`:
+
+```yaml
+databases:
+  todo:
+    source: { glob: "*.md", exclude: [README.md, "archive/*"] }
+```
 
 Hidden files and folders (whose names start with `.`, like `.obsidian`)
 are skipped, and so is anything a `.gitignore` or `.ignore` file leaves

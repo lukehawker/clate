@@ -569,10 +569,10 @@ impl App {
     /// moved in or out is reported without the files in it). A path that's
     /// gone may have been either.
     fn may_change_glob(&self, path: &Path) -> bool {
-        let SourceFiles::Glob { folder, pattern } = &self.db.source.files else {
+        let SourceFiles::Glob { folder, .. } = &self.db.source.files else {
             return false;
         };
-        let Ok(glob) = clate_core::discover::Glob::new(pattern) else {
+        let Some(glob) = self.db.source.files.glob() else {
             return false;
         };
         let path = real_path(path);
@@ -629,7 +629,7 @@ impl App {
     fn source_paths(&self) -> Vec<(PathBuf, String)> {
         match &self.db.source.files {
             SourceFiles::File(path) => vec![(path.clone(), file_name(path))],
-            SourceFiles::Glob { folder, pattern } => glob_paths(folder, pattern),
+            SourceFiles::Glob { folder, .. } => glob_paths(folder, &self.db.source.files),
         }
     }
 
