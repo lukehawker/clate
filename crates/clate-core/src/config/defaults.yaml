@@ -138,6 +138,7 @@ keys:
   save: ctrl+s
   confirm: enter
   cancel: esc
+  complete: tab            # in the edit bar: fill in a suggested value
   help: "?"
   quit: [q, ctrl+c]
 

@@ -69,6 +69,8 @@ pub enum Action {
     Save,
     Confirm,
     Cancel,
+    /// In the edit bar: fill in a suggested value.
+    Complete,
     Help,
     Quit,
     /// Typing in a text input.
@@ -235,6 +237,12 @@ pub struct EditBar {
     pub error: Option<Problem>,
     /// What will be written, when it isn't the text as typed: `→ 2026-12-01`.
     pub hint: Option<String>,
+    /// Values already used for the field that `complete` can fill in, for
+    /// the text as typed.
+    pub suggestions: Vec<String>,
+    /// While `complete` is going through the suggestions: the text as it was
+    /// typed, and which suggestion is filled in.
+    pub completing: Option<(String, usize)>,
 }
 
 /// What the edit bar's text is for. Items are indexes into the document's
@@ -873,7 +881,12 @@ impl App {
         use Action::*;
         match self.mode {
             Mode::Normal => self.keymap.action_among(key, &NORMAL_ACTIONS),
-            Mode::Filter(_) | Mode::Edit(_) => self.keymap.text_action(key),
+            // Only the edit bar has suggestions to fill in.
+            Mode::Filter(_) => self
+                .keymap
+                .text_action(key)
+                .filter(|a| *a != Action::Complete),
+            Mode::Edit(_) => self.keymap.text_action(key),
             Mode::Picker(_) => self.keymap.action_among(
                 key,
                 &[
@@ -968,7 +981,11 @@ impl App {
             Action::OpenFile => self.open_file(),
             Action::EditConfig => self.edit_config(),
             // New databases are made on the start screen.
-            Action::Confirm | Action::Input(_) | Action::FilesChanged(_) | Action::NewDatabase => {}
+            Action::Confirm
+            | Action::Complete
+            | Action::Input(_)
+            | Action::FilesChanged(_)
+            | Action::NewDatabase => {}
         }
     }
 

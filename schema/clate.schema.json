@@ -463,6 +463,10 @@
           "$ref": "#/$defs/KeyList",
           "description": "Close a dialog or an input without changing anything."
         },
+        "complete": {
+          "$ref": "#/$defs/KeyList",
+          "description": "In the edit bar, fill in the first value suggested; press it again\nfor the next."
+        },
         "help": {
           "$ref": "#/$defs/KeyList"
         },

@@ -224,6 +224,11 @@ due: +1w
   `tomorrow`, `+3d`, `-1w`, `+1m`.
 - Numbers are plain decimals: `12`, `-3`, `18.50`.
 - An empty value removes the attribute from the line.
+- For a text field whose values repeat, like `priority:: Med` on several
+  items, the line above the bar suggests the values already used, once
+  each, the most used first, narrowed as you type: `Med · Low   tab`. Tab
+  fills in the first; press it again for the next. Anything else you type
+  is written as it is, so a new value is just typed.
 - Enter saves the value and Esc leaves it as it was. Left and right, Home
   and End, Backspace and Delete edit the text.
 

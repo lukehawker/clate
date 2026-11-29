@@ -567,6 +567,75 @@ fn an_edited_item_that_no_longer_matches_the_filter_is_hidden() {
     assert_eq!(p.selected(), "Plan trip", "the next row is selected");
 }
 
+// ---- suggestions -----------------------------------------------------------
+
+const PRIORITIES: &str = "- a p:: Med notes:: one\n- b p:: Low notes:: two\n- c p:: med\n- d\n";
+const NO_FIELDS: &str = "databases:\n  db:\n    source: todo.md\n";
+
+fn suggestions(p: &Project) -> Vec<String> {
+    p.bar().suggestions.clone()
+}
+
+#[test]
+fn the_edit_bar_suggests_values_already_used() {
+    let mut p = Project::from(PRIORITIES, NO_FIELDS, &[]);
+    p.edit("d", "p");
+    assert_eq!(
+        suggestions(&p),
+        vec!["Med", "Low"],
+        "once each whatever their case, the most used first"
+    );
+    p.type_text("l");
+    assert_eq!(suggestions(&p), vec!["Low"]);
+    p.type_text("ow");
+    assert!(suggestions(&p).is_empty(), "not the value already typed");
+}
+
+#[test]
+fn complete_fills_in_a_suggestion_and_again_the_next() {
+    let mut p = Project::from(PRIORITIES, NO_FIELDS, &[]);
+    p.edit("d", "p");
+    p.press(Action::Complete);
+    assert_eq!(p.bar().input.text(), "Med");
+    p.press(Action::Complete);
+    assert_eq!(p.bar().input.text(), "Low");
+    p.press(Action::Complete);
+    assert_eq!(p.bar().input.text(), "Med", "round again");
+    p.press(Action::Complete);
+    p.press(Action::Confirm);
+    assert!(p.file().contains("- d p:: Low\n"), "{}", p.file());
+}
+
+#[test]
+fn typing_after_completing_starts_again() {
+    let mut p = Project::from(PRIORITIES, NO_FIELDS, &[]);
+    p.edit("d", "p");
+    p.type_text("m");
+    p.press(Action::Complete);
+    assert_eq!(p.bar().input.text(), "Med");
+    p.press(Action::Input(InputEdit::Backspace));
+    assert_eq!(suggestions(&p), vec!["Med"], "suggested from `Me`");
+}
+
+#[test]
+fn a_new_value_is_just_typed() {
+    let mut p = Project::from(PRIORITIES, NO_FIELDS, &[]);
+    p.edit("d", "p");
+    p.type_text("High");
+    p.press(Action::Confirm);
+    assert!(p.file().contains("- d p:: High\n"), "{}", p.file());
+}
+
+#[test]
+fn fields_whose_values_dont_repeat_suggest_nothing() {
+    let mut p = Project::from(PRIORITIES, NO_FIELDS, &[]);
+    p.edit("c", "notes");
+    assert!(suggestions(&p).is_empty(), "notes are all different");
+    p.press(Action::Cancel);
+    p.edit("c", "title");
+    assert!(suggestions(&p).is_empty(), "titles aren't suggested");
+}
+
 // ---- adding --------------------------------------------------------------
 
 #[test]

@@ -461,6 +461,11 @@ fn keys_map_to_actions() {
     );
     assert_eq!(action(key(KeyCode::Tab)), Some(Action::NextView));
     assert_eq!(
+        app.keymap.text_action(&key(KeyCode::Tab)),
+        Some(Action::Complete),
+        "in the edit bar, tab fills in a suggestion"
+    );
+    assert_eq!(
         action(key_with(KeyCode::BackTab, KeyModifiers::SHIFT)),
         Some(Action::PrevView)
     );

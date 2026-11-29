@@ -589,6 +589,7 @@ differently: `help: "?"`, `edit_config: ","`.
 | `save` | `ctrl+s` | Save, when `autosave` is off. |
 | `confirm` | `enter` | Choose in a list or question, or apply what's typed. |
 | `cancel` | `esc` | Close a list, question or bar without changing anything. |
+| `complete` | `tab` | In the edit bar, fill in the first suggested value; press it again for the next. See [Editing](guide.md#editing). |
 | `help` | `?` | List the keys that work on the screen you're on, what they do, and their names here. |
 | `quit` | `q`, `ctrl+c` | Quit. Closes a list or question first. |
 

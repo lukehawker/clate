@@ -43,6 +43,7 @@ pub fn bindings(keys: &Keys) -> Vec<(&'static str, Action, &KeyList)> {
         ("save", Action::Save, &keys.save),
         ("confirm", Action::Confirm, &keys.confirm),
         ("cancel", Action::Cancel, &keys.cancel),
+        ("complete", Action::Complete, &keys.complete),
         ("help", Action::Help, &keys.help),
         ("quit", Action::Quit, &keys.quit),
     ]
@@ -103,7 +104,12 @@ impl KeyMap {
         if let (TermKey::Char(c), true) = (key.code, plain) {
             return Some(Action::Input(InputEdit::Char(c)));
         }
-        let allowed = [Action::Confirm, Action::Cancel, Action::Quit];
+        let allowed = [
+            Action::Confirm,
+            Action::Cancel,
+            Action::Complete,
+            Action::Quit,
+        ];
         if let Some(action) = self.action_among(key, &allowed) {
             return Some(action);
         }

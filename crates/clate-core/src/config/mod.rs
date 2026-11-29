@@ -230,6 +230,9 @@ pub struct Keys {
     pub confirm: KeyList,
     /// Close a dialog or an input without changing anything.
     pub cancel: KeyList,
+    /// In the edit bar, fill in the first value suggested; press it again
+    /// for the next.
+    pub complete: KeyList,
     pub help: KeyList,
     pub quit: KeyList,
 }

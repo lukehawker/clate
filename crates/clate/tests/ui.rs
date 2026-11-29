@@ -87,6 +87,22 @@ const LONG_NOTES: &str = "\
 const TABLE: &str = "databases:\n  db:\n    source: todo.md\n    views:\n      - { name: All, type: table, max_column_width: 24 }\n";
 
 #[test]
+fn the_edit_bar_shows_suggestions() {
+    let markdown = "- a p:: Med\n- b p:: Low\n- c p:: med\n- d\n";
+    let (_dir, mut app) = app_for(markdown, "databases:\n  db:\n    source: todo.md\n");
+    draw(&app, 60, 9);
+    app.update(Action::LastRow);
+    let p = app.columns().iter().position(|c| c == "p").unwrap();
+    for _ in 0..p {
+        app.update(Action::MoveRight);
+    }
+    app.update(Action::Edit);
+    insta::assert_snapshot!("suggestions", screen(&app, 60, 9));
+    app.update(Action::Complete);
+    insta::assert_snapshot!("suggestions_after_tab", screen(&app, 60, 9));
+}
+
+#[test]
 fn long_values_are_cut_at_the_max_column_width() {
     let (_dir, mut app) = app_for(LONG_NOTES, TABLE);
     draw(&app, 90, 6);
@@ -235,7 +251,12 @@ fn help_lists_every_key_a_board_has() {
         // start screen, and in tables.
         if matches!(
             action,
-            Action::Confirm | Action::Cancel | Action::Help | Action::NewDatabase | Action::Expand
+            Action::Confirm
+                | Action::Cancel
+                | Action::Help
+                | Action::NewDatabase
+                | Action::Expand
+                | Action::Complete
         ) {
             continue;
         }
