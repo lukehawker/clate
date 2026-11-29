@@ -124,11 +124,15 @@ pub fn load(options: &LoadOptions) -> Result<Loaded, ConfigError> {
         let path = options.cwd.join(path);
         match fs::read_to_string(&path) {
             Ok(text) => {
-                let layer = add_file(&mut sources, &mut tree, &path, text, &options.cwd)?;
-                layers.push(Layer {
-                    kind: LayerKind::User,
-                    ..layer
-                });
+                let layer = add_file(
+                    &mut sources,
+                    &mut tree,
+                    &path,
+                    text,
+                    &options.cwd,
+                    LayerKind::User,
+                )?;
+                layers.push(layer);
             }
             Err(e) if e.kind() == io::ErrorKind::NotFound => {}
             Err(error) => return Err(ConfigError::read(path, error)),
@@ -148,11 +152,15 @@ pub fn load(options: &LoadOptions) -> Result<Loaded, ConfigError> {
     if let Some(path) = project {
         let text =
             fs::read_to_string(&path).map_err(|error| ConfigError::read(path.clone(), error))?;
-        let layer = add_file(&mut sources, &mut tree, &path, text, &options.cwd)?;
-        layers.push(Layer {
-            kind: LayerKind::Project,
-            ..layer
-        });
+        let layer = add_file(
+            &mut sources,
+            &mut tree,
+            &path,
+            text,
+            &options.cwd,
+            LayerKind::Project,
+        )?;
+        layers.push(layer);
     }
 
     for arg in &options.sets {
@@ -182,6 +190,11 @@ pub fn load(options: &LoadOptions) -> Result<Loaded, ConfigError> {
     })
 }
 
+/// Settings a project config can't set, only the user config and `--set`.
+/// A project's clate.yaml can come from anyone, like a cloned repo or a
+/// shared folder, so it mustn't choose a program for clate to run.
+const USER_ONLY: &[&str] = &["external_editor"];
+
 /// Read a config file into the sources and merge it into the tree.
 fn add_file(
     sources: &mut Sources,
@@ -189,6 +202,7 @@ fn add_file(
     path: &Path,
     text: String,
     cwd: &Path,
+    kind: LayerKind,
 ) -> Result<Layer, ConfigError> {
     let name = display_name(path, cwd);
     let id = sources.add(SourceFile {
@@ -196,12 +210,42 @@ fn add_file(
         path: Some(path.to_path_buf()),
         text: Arc::from(text),
     });
-    tree.merge(parse_source(sources, id)?);
+    let node = parse_source(sources, id)?;
+    if kind == LayerKind::Project {
+        reject_user_only(sources, &node)?;
+    }
+    tree.merge(node);
     Ok(Layer {
-        kind: LayerKind::Project,
+        kind,
         name,
         path: Some(path.to_path_buf()),
     })
+}
+
+/// An error if a project config sets one of the [`USER_ONLY`] settings.
+fn reject_user_only(sources: &Sources, node: &Node) -> Result<(), ConfigError> {
+    let Value::Map(map) = &node.value else {
+        return Ok(());
+    };
+    let Some((key, entry)) = USER_ONLY
+        .iter()
+        .find_map(|key| map.get(*key).map(|entry| (*key, entry)))
+    else {
+        return Ok(());
+    };
+    Err(ConfigError::labelled(
+        sources,
+        entry.key_spot,
+        &[Seg::Key(key.to_string())],
+        "can only be set in your user config, not in a project's clate.yaml",
+        "not allowed in a project config",
+        Some(format!(
+            "a clate.yaml can come from anyone, like a cloned repo or a shared folder, \
+             so it can't choose a program for clate to run. Put `{key}` in your user \
+             config, ~/.config/clate/config.yaml (or $XDG_CONFIG_HOME/clate/config.yaml \
+             if that's set), or use `--set {key}.command=...`"
+        )),
+    ))
 }
 
 /// A path relative to `cwd` if it's inside it, otherwise as it is.

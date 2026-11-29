@@ -72,7 +72,7 @@ pub fn command(
     });
     let Some((mut words, from_environment)) = chosen else {
         return Err(format!(
-            "there's no editor to open it in: set $EDITOR, or `external_editor.command` in clate.yaml. None of these is set or installed: {}",
+            "there's no editor to open it in: set $EDITOR, or `external_editor.command` in your user config (~/.config/clate/config.yaml). None of these is set or installed: {}",
             settings.command.join(", ")
         ));
     };

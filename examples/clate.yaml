@@ -25,9 +25,10 @@ themes:
 keys:                      # only the keys you want to change. Full list in defaults.yaml
   toggle_done: [space, x]
 
-# external_editor:         # for `e` (open the file) and `,` (edit the config)
-#   command: ["code --wait"]
-#   args: ["--goto", "{file}:{line}"]
+# The editor for `e` (open the file) and `,` (edit the config) is set in your
+# user config, ~/.config/clate/config.yaml, never here: a clate.yaml can come
+# from anyone, so it can't choose a program to run. See `external_editor` in
+# docs/config.md.
 
 home:                      # the start screen, when clate is run without a file
   extensions: [md, markdown]

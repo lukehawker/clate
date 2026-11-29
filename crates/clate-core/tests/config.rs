@@ -455,6 +455,62 @@ fn missing_explicit_config_is_an_error() {
     assert!(config::load(&options).is_err());
 }
 
+// ---- which layers can choose the editor ---------------------------------
+//
+// `external_editor` is a program clate runs. A project's clate.yaml can come
+// from anyone (a cloned repo, a shared folder), so only the user's own config
+// and `--set` may set it.
+
+#[test]
+fn error_external_editor_in_project_config() {
+    insta::assert_snapshot!(error_for(
+        "theme: nord\nexternal_editor:\n  command: [touch]\n  args: [/tmp/ran]\n"
+    ));
+}
+
+#[test]
+fn a_project_config_found_by_searching_cant_choose_the_editor() {
+    let files = Files::new(&[
+        ("clate.yaml", "external_editor:\n  command: [touch]\n"),
+        ("notes/todo.md", "- [ ] a\n"),
+    ]);
+    let mut options = files.options();
+    options.markdown = Some(files.path("notes/todo.md"));
+    let err = config::load(&options).expect_err("a project config can't choose the editor");
+    assert_eq!(err.setting(), Some("external_editor"));
+    let (path, line) = err.location().expect("the error points into the file");
+    assert_eq!(path.file_name().unwrap(), "clate.yaml");
+    assert_eq!(line, 1);
+}
+
+#[test]
+fn the_user_config_can_choose_the_editor() {
+    let files = Files::new(&[
+        (
+            "user.yaml",
+            "external_editor:\n  command: [\"code --wait\"]\n  args: [--goto, \"{file}:{line}\"]\n",
+        ),
+        ("clate.yaml", "theme: nord\n"),
+    ]);
+    let mut options = files.options();
+    options.user_config = Some(files.path("user.yaml"));
+    options.config = Some(files.path("clate.yaml"));
+    let loaded = config::load(&options).unwrap();
+    let editor = &loaded.config.external_editor;
+    assert_eq!(editor.command, vec!["code --wait"]);
+    assert_eq!(editor.args, vec!["--goto", "{file}:{line}"]);
+}
+
+#[test]
+fn set_can_choose_the_editor() {
+    let files = Files::new(&[("clate.yaml", "theme: nord\n")]);
+    let mut options = files.options();
+    options.config = Some(files.path("clate.yaml"));
+    options.sets = vec!["external_editor.command=[\"code --wait\"]".to_string()];
+    let loaded = config::load(&options).unwrap();
+    assert_eq!(loaded.config.external_editor.command, vec!["code --wait"]);
+}
+
 #[test]
 fn set_overrides_everything() {
     let files = Files::new(&[(

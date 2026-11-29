@@ -450,7 +450,9 @@ clate hands the terminal to the editor and waits. When the editor
 closes, clate reads the file or config again. The editor is `$VISUAL`, or
 `$EDITOR`, or else the first of nano, micro and vi that's installed; see
 [`external_editor`](config.md#external_editor) to use another, like VS
-Code.
+Code. It goes in your user config, `~/.config/clate/config.yaml`: a
+project's `clate.yaml` can't choose the editor, because it can come from
+anyone.
 
 ## Changing the config while the app is open
 

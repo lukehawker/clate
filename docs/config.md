@@ -34,7 +34,8 @@ Settings are read from these layers. Later layers win:
 1. **Built in.** Every setting has a default, built into clate.
 2. **Your user config**: `~/.config/clate/config.yaml`, or
    `$XDG_CONFIG_HOME/clate/config.yaml` if that's set. Good for your theme
-   and keys.
+   and keys, and the only file that can set
+   [`external_editor`](#external_editor).
 3. **The project config**: `clate.yaml`, found by looking in the Markdown
    file's folder, then the folders above it. `--config PATH` uses a
    different file instead.
@@ -158,6 +159,11 @@ editor:
 `open_file` (`e`) opens the selected item's file in your own editor, at the
 item's line, and `edit_config` (`,`) opens the config. clate hands the
 terminal to the editor, and when it closes, reads the file again.
+
+Set `external_editor` in your [user config](#where-config-comes-from) or
+with `--set`. A project's `clate.yaml` can't set it, and clate stops with
+an error if one tries: a `clate.yaml` can come from anyone, like a cloned
+repo or a shared folder, so it mustn't choose a program for clate to run.
 
 ```yaml
 external_editor:

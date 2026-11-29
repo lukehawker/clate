@@ -1,0 +1,18 @@
+---
+source: crates/clate-core/tests/config.rs
+expression: "error_for(\"theme: nord\\nexternal_editor:\\n  command: [touch]\\n  args: [/tmp/ran]\\n\")"
+---
+clate::config::invalid
+
+  × external_editor: can only be set in your user config, not in a project's clate.yaml
+   ╭─[clate.yaml:2:1]
+ 1 │ theme: nord
+ 2 │ external_editor:
+   · ───────┬───────
+   ·        ╰── not allowed in a project config
+ 3 │   command: [touch]
+   ╰────
+  help: a clate.yaml can come from anyone, like a cloned repo or a shared folder, so it can't
+        choose a program for clate to run. Put `external_editor` in your user config, ~/.config/
+        clate/config.yaml (or $XDG_CONFIG_HOME/clate/config.yaml if that's set), or use `--set
+        external_editor.command=...`
