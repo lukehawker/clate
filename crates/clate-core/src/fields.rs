@@ -71,9 +71,6 @@ pub struct Field {
     /// Whether the field is built in or in the config, rather than only found
     /// in the file.
     pub declared: bool,
-    /// Whether its type was guessed from its values: it isn't built in, and
-    /// the config doesn't give it a type.
-    pub guessed: bool,
 }
 
 /// Why text typed for a field can't be its value.
@@ -148,8 +145,6 @@ impl Fields {
                         .and_then(FieldConfig::default_value)
                         .map(str::to_string),
                     declared: field_config.is_some() || built_in(&name),
-                    guessed: !built_in(&name)
-                        && matches!(field_config, None | Some(FieldConfig::Auto(_))),
                     kind,
                     name,
                 }

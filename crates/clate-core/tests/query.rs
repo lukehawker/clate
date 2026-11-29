@@ -273,27 +273,6 @@ fn undeclared_fields_get_guessed_types() {
 }
 
 #[test]
-fn fields_know_whether_their_type_was_guessed() {
-    let loaded = config::load(&LoadOptions {
-        sets: vec![
-            "databases.db={source: notes.md, fields: {owner: {type: text}, size: {}}}".to_string(),
-        ],
-        ..LoadOptions::default()
-    })
-    .unwrap();
-    let doc = Document::parse(
-        "- a owner:: sam size:: big p:: Med\n- b owner:: sam\n",
-        &loaded.config.syntax,
-    );
-    let fields = Fields::resolve(&loaded.config, &loaded.config.databases["db"], &doc.items);
-    let guessed = |name: &str| fields.get(name).unwrap().guessed;
-    assert!(guessed("p"), "not in the config");
-    assert!(guessed("size"), "in the config without a type");
-    assert!(!guessed("owner"), "in the config as text");
-    assert!(!guessed("title") && !guessed("done") && !guessed("section"));
-}
-
-#[test]
 fn values_by_type() {
     let (_, _, doc, fields) =
         plain("- [x] Item n:: 1.50 d:: 2026-03-04 b:: true\n## S\n- [ ] Two n:: 2\n");

@@ -118,8 +118,7 @@ impl App {
     }
 
     /// Start editing a field of an item, with the input that suits its type:
-    /// a list for select, bool and multi fields, and for guessed text fields
-    /// whose values repeat; the edit bar for the rest.
+    /// a list for select, bool and multi fields, the edit bar for the rest.
     fn open_editor(&mut self, item: usize, name: &str) {
         let Some(it) = self.items().get(item) else {
             return;
@@ -145,7 +144,7 @@ impl App {
                     selected,
                 });
             }
-            Kind::Select { .. } | Kind::Bool | Kind::Text if self.picks_from_list(&field) => {
+            Kind::Select { .. } | Kind::Bool => {
                 let current = field.raw(it).map(str::to_string);
                 let selected = self
                     .value_choices(&field)
@@ -629,33 +628,15 @@ impl App {
 
     // ---- lists of values --------------------------------------------------
 
-    /// Whether a field is edited by picking from a list rather than typing:
-    /// select and bool fields, and text fields whose type was guessed and
-    /// whose values repeat, like `priority:: Med` on several items.
-    fn picks_from_list(&self, field: &Field) -> bool {
-        match field.kind {
-            Kind::Select { .. } | Kind::Bool => true,
-            Kind::Text if field.guessed => {
-                let count = self
-                    .items()
-                    .iter()
-                    .filter(|i| field.raw(i).is_some_and(|v| !v.is_empty()))
-                    .count();
-                count > self.values_in_file(field).len()
-            }
-            _ => false,
-        }
-    }
-
-    /// The lines of a select, bool or listed text field's list: its options,
-    /// values in the file that aren't options (if it isn't strict), no
-    /// value, and typing another value (if it isn't strict).
+    /// The lines of a select or bool field's list: its options, values in
+    /// the file that aren't options (if it isn't strict), no value, and
+    /// typing another value (if it isn't strict).
     fn value_choices(&self, field: &Field) -> Vec<ValueChoice> {
         let mut values: Vec<String> = match &field.kind {
             Kind::Bool => vec!["true".to_string(), "false".to_string()],
             _ => field.options().iter().map(|o| o.value.clone()).collect(),
         };
-        let open = matches!(field.kind, Kind::Select { strict: false, .. } | Kind::Text);
+        let open = matches!(field.kind, Kind::Select { strict: false, .. });
         if open {
             for value in self.values_in_file(field) {
                 if !values.iter().any(|v| v.eq_ignore_ascii_case(&value)) {

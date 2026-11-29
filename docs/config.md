@@ -367,7 +367,7 @@ The built-in fields accept `label`, `width` and `hidden`, and nothing else.
 
 | Type | In the file | Settings |
 |---|---|---|
-| `auto` | anything | A type guessed from the values: `YYYY-MM-DD` is a date, a plain number (`12`, `-3`, `18.50`) is a number, `true`/`false` is a bool, and anything else is text. Guessed text whose values repeat, like `priority:: Med` on several items, is edited by picking from the values in the file, as a select field is. |
+| `auto` | anything | A type guessed from the values: `YYYY-MM-DD` is a date, a plain number (`12`, `-3`, `18.50`) is a number, `true`/`false` is a bool, and anything else is text. |
 | `text` | any text | |
 | `number` | `18.5` | `decimals`: how many decimals to show. Shown as written if not set. |
 | `date` | `2026-12-05` | `format`: how dates are shown, strftime-style. Default `"%Y-%m-%d"`. See [Dates](#dates). |
