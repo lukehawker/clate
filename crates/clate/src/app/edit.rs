@@ -447,7 +447,7 @@ impl App {
 
     // ---- the edit bar -----------------------------------------------------
 
-    fn open_bar(&mut self, target: EditTarget, text: &str) {
+    pub(super) fn open_bar(&mut self, target: EditTarget, text: &str) {
         self.mode = Mode::Edit(EditBar {
             target,
             input: TextInput::new(text),
@@ -472,6 +472,7 @@ impl App {
             EditTarget::NewField { .. } => "New field: ".to_string(),
             EditTarget::NewSection { .. } => "New section: ".to_string(),
             EditTarget::NewFile { .. } => "New file: ".to_string(),
+            EditTarget::NewView => "New view: ".to_string(),
             EditTarget::MultiOther { field, .. } => format!("{}, another value: ", label(field)),
         }
     }
@@ -521,6 +522,7 @@ impl App {
             }
             EditTarget::NewSection { .. } => (None, None),
             EditTarget::NewFile { .. } => self.check_new_file(text),
+            EditTarget::NewView => self.check_view_name(text),
             EditTarget::MultiOther { field, .. } => (self.check_other(field, text).err(), None),
         };
         // Suggested from the text as typed, so `complete` goes through the
@@ -664,6 +666,11 @@ impl App {
                 }
             }
             EditTarget::NewFile { item } => self.move_to_new_file(item, &text),
+            // It shows the new view, or a config error, itself.
+            EditTarget::NewView => match self.save_view(&text) {
+                Ok(()) => return,
+                Err(problem) => Err(problem),
+            },
             EditTarget::NewField { item } => {
                 if text.is_empty() {
                     Err(Problem::new("type a name for the new field", None))

@@ -1,5 +1,6 @@
 //! `clate config init`: a starter config with fields guessed from a file.
 
+use super::yaml;
 use crate::dates::parse_date;
 use crate::fields::{parse_bool, parse_number};
 use crate::model::{Document, Item};
@@ -55,11 +56,11 @@ pub fn database_entry(items: &[Item], database: &str, source: StarterSource) -> 
     let fields: Vec<(&str, Guess)> = keys.iter().map(|k| (*k, guess(items, k))).collect();
 
     let mut out = String::new();
-    out.push_str(&format!("{}:\n", yaml_key(database)));
+    out.push_str(&format!("{}:\n", yaml::key(database)));
     match source {
-        StarterSource::File(file) => out.push_str(&format!("  source: {}\n", yaml_text(file))),
+        StarterSource::File(file) => out.push_str(&format!("  source: {}\n", yaml::text(file))),
         StarterSource::Glob(glob) => {
-            out.push_str(&format!("  source: {{ glob: {} }}\n", yaml_quoted(glob)));
+            out.push_str(&format!("  source: {{ glob: {} }}\n", yaml::quoted(glob)));
         }
     }
 
@@ -72,11 +73,11 @@ pub fn database_entry(items: &[Item], database: &str, source: StarterSource) -> 
                 Guess::Date => "{ type: date }".to_string(),
                 Guess::Bool => "{ type: bool }".to_string(),
                 Guess::Select(options) => {
-                    let list: Vec<String> = options.iter().map(|o| yaml_text(o)).collect();
+                    let list: Vec<String> = options.iter().map(|o| yaml::text(o)).collect();
                     format!("{{ type: select, options: [{}] }}", list.join(", "))
                 }
             };
-            out.push_str(&format!("    {}: {line}\n", yaml_key(name)));
+            out.push_str(&format!("    {}: {line}\n", yaml::key(name)));
         }
     }
 
@@ -92,7 +93,7 @@ pub fn database_entry(items: &[Item], database: &str, source: StarterSource) -> 
             .collect();
         out.push_str("    - name: Board\n");
         out.push_str("      type: board\n");
-        out.push_str(&format!("      group_by: {}\n", yaml_key(group_by)));
+        out.push_str(&format!("      group_by: {}\n", yaml::key(group_by)));
         out.push_str(&format!("      card: [{}]\n", card.join(", ")));
     }
     out
@@ -127,42 +128,4 @@ fn guess(items: &[Item], key: &str) -> Guess {
     } else {
         Guess::Text
     }
-}
-
-/// A key as YAML: attribute names never need quotes.
-fn yaml_key(key: &str) -> String {
-    if key
-        .chars()
-        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
-        && !key.is_empty()
-    {
-        key.to_string()
-    } else {
-        yaml_quoted(key)
-    }
-}
-
-/// Text as YAML, quoted when it would otherwise read as something else.
-fn yaml_text(text: &str) -> String {
-    let plain = !text.is_empty()
-        && text
-            .chars()
-            .all(|c| c.is_alphanumeric() || matches!(c, ' ' | '_' | '-' | '.' | '/'))
-        && !text.starts_with([' ', '-', '.'])
-        && !text.ends_with(' ')
-        && !matches!(
-            text.to_ascii_lowercase().as_str(),
-            "true" | "false" | "null" | "~"
-        )
-        && parse_number(text).is_none();
-    if plain {
-        text.to_string()
-    } else {
-        yaml_quoted(text)
-    }
-}
-
-fn yaml_quoted(text: &str) -> String {
-    let escaped = text.replace('\\', "\\\\").replace('"', "\\\"");
-    format!("\"{escaped}\"")
 }

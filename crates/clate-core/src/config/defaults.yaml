@@ -133,6 +133,7 @@ keys:
   next_view: tab
   prev_view: shift+tab
   pick_view: v
+  save_view: V             # save the view, with the filter, sort and columns you set, as a new view
   undo: u
   redo: ctrl+r
   save: ctrl+s

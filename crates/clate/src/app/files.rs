@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use clate_core::collection::{Collection, FileDoc};
 use clate_core::config::init::{StarterSource, database_entry, starter_config};
-use clate_core::config::{self, LayerKind, PROJECT_CONFIG_NAME, SourceFiles};
+use clate_core::config::{self, SourceFiles};
 use clate_core::writer::save_text;
 
 use super::edit::capitalise;
@@ -272,7 +272,7 @@ impl App {
     }
 
     /// The config file the database is in, and the line its name is on.
-    fn database_location(&self) -> Option<(PathBuf, usize)> {
+    pub(super) fn database_location(&self) -> Option<(PathBuf, usize)> {
         let entry = self
             .loaded
             .tree
@@ -291,39 +291,9 @@ impl App {
     /// are guessed from the file, as `clate config init` does. Returns the
     /// config, the line the database starts on, and what was done.
     fn add_database_for_file(&mut self) -> Result<(PathBuf, usize, String), String> {
-        let Some(file) = self.db.source.file().map(Path::to_path_buf) else {
-            return Err("This database isn't in a config file.".to_string());
-        };
-        let project = self
-            .loaded
-            .layers
-            .iter()
-            .find(|l| l.kind == LayerKind::Project)
-            .and_then(|l| l.path.clone());
-        let config_path = project.clone().unwrap_or_else(|| {
-            file.parent()
-                .map_or_else(PathBuf::new, Path::to_path_buf)
-                .join(PROJECT_CONFIG_NAME)
-        });
-        let folder = real_path(config_path.parent().unwrap_or(Path::new(".")));
-        let real = real_path(&file);
-        let source = real.strip_prefix(&folder).map_or_else(
-            |_| real.to_string_lossy().into_owned(),
-            |relative| relative.to_string_lossy().replace('\\', "/"),
-        );
-        // A name that isn't taken.
-        let stem = self.db_name.clone();
-        let taken = |name: &str| self.config().databases.contains_key(name);
-        let name = (1..)
-            .map(|n| {
-                if n == 1 {
-                    stem.clone()
-                } else {
-                    format!("{stem}-{n}")
-                }
-            })
-            .find(|n| !taken(n))
-            .unwrap_or(stem);
+        let file = self.config_for_file().map_err(|e| capitalise(&e))?;
+        let (config_path, source, name) = (file.path, file.source, file.name);
+        let project = file.exists.then(|| config_path.clone());
         let config_name = file_name(&config_path);
 
         let (text, message) = match &project {
@@ -550,7 +520,10 @@ impl App {
         }
         let config_files = self.config_files();
         let is = |a: &Path, b: &Path| same_file(a, b);
-        if paths.iter().any(|p| config_files.iter().any(|c| is(p, c))) {
+        if paths
+            .iter()
+            .any(|p| config_files.iter().any(|c| is(p, c)) && !self.config_as_loaded(p))
+        {
             self.reload_config();
         }
         let changed: Vec<usize> = (0..self.docs.files().len())
@@ -562,6 +535,22 @@ impl App {
         if paths.iter().any(|p| self.may_change_glob(p)) {
             self.reread_source();
         }
+    }
+
+    /// Whether a config file is the same as when it was loaded, like after
+    /// the app wrote it and loaded it again itself, so a change reported for
+    /// it needs no reloading. Not while a config error is shown, so that
+    /// putting the file back as it was closes it.
+    fn config_as_loaded(&self, path: &Path) -> bool {
+        if matches!(self.mode, Mode::ConfigError { .. }) {
+            return false;
+        }
+        let Ok(text) = std::fs::read_to_string(path) else {
+            return false;
+        };
+        self.loaded.sources.iter().any(|source| {
+            source.path.as_deref().is_some_and(|p| same_file(p, path)) && *source.text == *text
+        })
     }
 
     /// Whether a change to a path may change which files a glob source

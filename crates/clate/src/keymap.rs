@@ -38,6 +38,7 @@ pub fn bindings(keys: &Keys) -> Vec<(&'static str, Action, &KeyList)> {
         ("next_view", Action::NextView, &keys.next_view),
         ("prev_view", Action::PrevView, &keys.prev_view),
         ("pick_view", Action::PickView, &keys.pick_view),
+        ("save_view", Action::SaveView, &keys.save_view),
         ("undo", Action::Undo, &keys.undo),
         ("redo", Action::Redo, &keys.redo),
         ("save", Action::Save, &keys.save),

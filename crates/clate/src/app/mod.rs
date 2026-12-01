@@ -2,10 +2,12 @@
 //! applies them. Nothing here touches the terminal, so behaviour can be
 //! tested by calling `update` directly.
 //!
-//! Editing is in [`edit`], and saving, reloading and undo in [`files`].
+//! Editing is in [`edit`], saving, reloading and undo in [`files`], and
+//! saving a view to the config in [`views`].
 
 mod edit;
 mod files;
+mod views;
 
 use std::cell::Cell;
 use std::fmt;
@@ -64,6 +66,9 @@ pub enum Action {
     NextView,
     PrevView,
     PickView,
+    /// Save the view, with what's set in the app, as a new view in the
+    /// config.
+    SaveView,
     Undo,
     Redo,
     Save,
@@ -81,7 +86,7 @@ pub enum Action {
 
 /// The actions used while moving around the table: all of them but
 /// `confirm`, which is for pop-ups.
-const NORMAL_ACTIONS: [Action; 30] = [
+const NORMAL_ACTIONS: [Action; 31] = [
     Action::MoveUp,
     Action::MoveDown,
     Action::MoveLeft,
@@ -107,6 +112,7 @@ const NORMAL_ACTIONS: [Action; 30] = [
     Action::NextView,
     Action::PrevView,
     Action::PickView,
+    Action::SaveView,
     Action::Undo,
     Action::Redo,
     Action::Save,
@@ -260,6 +266,9 @@ pub enum EditTarget {
     NewSection { item: usize },
     /// A new file of a glob source, to move an item to.
     NewFile { item: usize },
+    /// The name of a new view: the current one, with the filter, sort and
+    /// columns set in the app.
+    NewView,
     /// A value to add to a multi field that isn't one of its options. Goes
     /// back to the multi field's list after.
     MultiOther {
@@ -957,6 +966,7 @@ impl App {
             Action::NextView => self.switch_view(1),
             Action::PrevView => self.switch_view(-1),
             Action::PickView => self.open_picker(PickerKind::View, self.view),
+            Action::SaveView => self.start_save_view(),
             Action::Sort => self.open_picker(PickerKind::Sort, 0),
             Action::Columns => self.open_picker(PickerKind::Columns, 0),
             Action::Expand => self.expand_selected(),

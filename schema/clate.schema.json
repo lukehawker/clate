@@ -445,6 +445,10 @@
           "$ref": "#/$defs/KeyList",
           "description": "Pick a view from a list."
         },
+        "save_view": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Save the view, with the filter, sort and columns set in the app, as\na new view in the config."
+        },
         "undo": {
           "$ref": "#/$defs/KeyList"
         },

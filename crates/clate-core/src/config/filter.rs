@@ -21,6 +21,7 @@ use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 use super::de::{did_you_mean, error_with_help, from_node};
 use super::error::ConfigError;
 use super::tree::{self, SourceFile, Sources, Spot};
+use super::yaml;
 use crate::dates::DateExpr;
 
 /// A filter. A row matches if every clause matches.
@@ -121,6 +122,93 @@ impl Filter {
     pub fn is_empty(&self) -> bool {
         self.clauses.is_empty()
     }
+
+    /// The filter in the one-line form [`Filter::parse_inline`] reads, which
+    /// is also YAML once it's in braces: `status: { not: done }, due: {
+    /// before: +7d }`.
+    pub fn to_inline(&self) -> String {
+        let clauses: Vec<String> = self.clauses.iter().map(clause_text).collect();
+        clauses.join(", ")
+    }
+
+    /// Rows that match both filters. They're written as one, unless they
+    /// both name a field or `any`, `all` or `none`: then as `all` of the two.
+    pub fn and(&self, other: &Filter) -> Filter {
+        if self.is_empty() {
+            return other.clone();
+        }
+        if other.is_empty() {
+            return self.clone();
+        }
+        let keys: Vec<&str> = self.clauses.iter().map(Clause::key).collect();
+        if other.clauses.iter().any(|c| keys.contains(&c.key())) {
+            return Filter {
+                clauses: vec![Clause::All(vec![self.clone(), other.clone()])],
+            };
+        }
+        let mut clauses = self.clauses.clone();
+        clauses.extend(other.clauses.iter().cloned());
+        Filter { clauses }
+    }
+}
+
+impl Clause {
+    /// The key the clause is written under.
+    fn key(&self) -> &str {
+        match self {
+            Clause::Field { field, .. } => field,
+            Clause::Any(_) => "any",
+            Clause::All(_) => "all",
+            Clause::None(_) => "none",
+        }
+    }
+}
+
+fn clause_text(clause: &Clause) -> String {
+    let filters = |name: &str, filters: &[Filter]| {
+        let list: Vec<String> = filters
+            .iter()
+            .map(|f| format!("{{ {} }}", f.to_inline()))
+            .collect();
+        format!("{name}: [{}]", list.join(", "))
+    };
+    match clause {
+        Clause::Field { field, conditions } => {
+            let value = match conditions.as_slice() {
+                [Condition::Eq(value)] => yaml::value(value),
+                _ => {
+                    let list: Vec<String> = conditions.iter().map(condition_text).collect();
+                    format!("{{ {} }}", list.join(", "))
+                }
+            };
+            format!("{}: {value}", yaml::key(field))
+        }
+        Clause::Any(list) => filters("any", list),
+        Clause::All(list) => filters("all", list),
+        Clause::None(list) => filters("none", list),
+    }
+}
+
+fn condition_text(condition: &Condition) -> String {
+    let list = |values: &[String]| {
+        let values: Vec<String> = values.iter().map(|v| yaml::value(v)).collect();
+        format!("[{}]", values.join(", "))
+    };
+    let (op, value) = match condition {
+        Condition::Eq(v) => ("eq", yaml::value(v)),
+        Condition::Not(v) => ("not", yaml::value(v)),
+        Condition::In(values) => ("in", list(values)),
+        Condition::NotIn(values) => ("not_in", list(values)),
+        Condition::Contains(v) => ("contains", yaml::value(v)),
+        Condition::Gt(v) => ("gt", yaml::value(v)),
+        Condition::Gte(v) => ("gte", yaml::value(v)),
+        Condition::Lt(v) => ("lt", yaml::value(v)),
+        Condition::Lte(v) => ("lte", yaml::value(v)),
+        Condition::Before(date) => ("before", date.to_string()),
+        Condition::After(date) => ("after", date.to_string()),
+        Condition::Empty(empty) => ("empty", empty.to_string()),
+    };
+    format!("{op}: {value}")
 }
 
 impl<'de> Deserialize<'de> for Filter {
