@@ -60,6 +60,12 @@ pub enum InsertAt {
     /// Below the last top-level item, or at the end of the file if there are
     /// no items.
     End,
+    /// Above the first top-level item, with its bullet, or at the end of the
+    /// file if there are no items.
+    Start,
+    /// Above the first item directly under the first heading with this text,
+    /// or right below the heading if it has no items.
+    StartOfSection(String),
 }
 
 /// Where to move an item.
@@ -275,7 +281,11 @@ impl Document {
         }
 
         let (reference, position) = self.insert_position(&at)?;
+        // Below an item, numbered bullets count up; above one, its bullet is
+        // used as it is.
+        let above = matches!(at, InsertAt::Start | InsertAt::StartOfSection(_));
         let (indent, bullet) = match reference {
+            Some(item) if above => (item.indent.clone(), item.bullet.clone()),
             Some(item) => (item.indent.clone(), next_bullet(&item.bullet)),
             None => (String::new(), "-".to_string()),
         };
@@ -637,6 +647,28 @@ impl Document {
     /// Where a new item goes, and the item to copy its bullet and indent from.
     fn insert_position(&self, at: &InsertAt) -> Result<(Option<&Item>, Position), EditError> {
         match at {
+            InsertAt::Start => {
+                let first = first_item(self.items.iter());
+                Ok(match first {
+                    Some(item) => (Some(item), Position::Line(item.line)),
+                    None => (None, Position::EndOfFile),
+                })
+            }
+            InsertAt::StartOfSection(name) => {
+                let heading = crate::parser::headings(&self.lines, &self.syntax.separator)
+                    .into_iter()
+                    .find(|h| &h.text == name)
+                    .ok_or_else(|| EditError::NoSuchSection { name: name.clone() })?;
+                let first = first_item(self.items.iter().filter(|i| {
+                    i.line > heading.line
+                        && i.line < heading.end_line
+                        && i.section.as_deref() == Some(name.as_str())
+                }));
+                Ok(match first {
+                    Some(item) => (Some(item), Position::Line(item.line)),
+                    None => (None, Position::BelowHeading(heading.line)),
+                })
+            }
             InsertAt::After(index) => {
                 let item = self.item(*index)?;
                 Ok((Some(item), Position::Line(item.end_line)))
@@ -686,6 +718,15 @@ impl Document {
         let at = at.min(self.lines.len());
         self.lines.splice(at..at, new);
     }
+}
+
+/// The first top-level item, or the first item of any depth if none are
+/// top-level.
+fn first_item<'a>(items: impl Iterator<Item = &'a Item> + Clone) -> Option<&'a Item> {
+    items
+        .clone()
+        .find(|i| i.depth == 0)
+        .or_else(|| items.into_iter().next())
 }
 
 /// The last top-level item, or the last item of any depth if none are

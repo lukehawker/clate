@@ -6,7 +6,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
-use crate::app::{App, EditBar, FilterBar, InputEdit, Problem};
+use crate::app::{Action, App, EditBar, FilterBar, InputEdit, Problem};
 use crate::theme::Theme;
 
 /// A line of text with a cursor.
@@ -89,14 +89,16 @@ pub fn render_filter(app: &App, bar: &FilterBar, frame: &mut Frame, area: Rect) 
 }
 
 /// Draw the edit bar: what's being edited and the text, with what's wrong
-/// with the text, or what will be written, above it.
+/// with the text, or what will be written, above it, and right above the
+/// text, the values `complete` can fill in.
 pub fn render_edit(app: &App, bar: &EditBar, frame: &mut Frame, area: Rect) {
-    let notes = notes(
+    let mut notes = notes(
         &app.theme,
         bar.error.as_ref(),
         bar.hint.as_deref(),
         area.width,
     );
+    notes.extend(suggestion_line(app, bar, area.width));
     render_bar(
         &app.theme,
         &app.bar_prompt(bar),
@@ -107,10 +109,45 @@ pub fn render_edit(app: &App, bar: &EditBar, frame: &mut Frame, area: Rect) {
     );
 }
 
-/// How many lines the edit bar needs, notes included.
+/// How many lines the edit bar needs, notes and suggestions included.
 pub fn edit_height(app: &App, bar: &EditBar, width: u16) -> u16 {
     let notes = notes(&app.theme, bar.error.as_ref(), bar.hint.as_deref(), width).len();
-    u16::try_from(notes + 1).unwrap_or(u16::MAX)
+    let suggestions = usize::from(!bar.suggestions.is_empty());
+    u16::try_from(notes + suggestions + 1).unwrap_or(u16::MAX)
+}
+
+/// The suggested values on one line, `Med · Low   tab`, with the one
+/// `complete` fills in next in the accent colour, and `…` if they don't all
+/// fit. `None` if there are none.
+fn suggestion_line(app: &App, bar: &EditBar, width: u16) -> Option<Line<'static>> {
+    if bar.suggestions.is_empty() {
+        return None;
+    }
+    let next = bar
+        .completing
+        .as_ref()
+        .map_or(0, |(_, index)| (index + 1) % bar.suggestions.len());
+    let key = format!("   {}", app.keymap.keys_for(&Action::Complete));
+    let room = usize::from(width).saturating_sub(2 + key.width());
+    let mut spans = vec![Span::raw("  ")];
+    let mut used = 0;
+    for (i, value) in bar.suggestions.iter().enumerate() {
+        let gap = if i == 0 { "" } else { " · " };
+        if used + gap.width() + value.width() > room {
+            spans.push(Span::styled(format!("{gap}…"), app.theme.muted));
+            break;
+        }
+        used += gap.width() + value.width();
+        spans.push(Span::styled(gap.to_string(), app.theme.muted));
+        let style = if i == next {
+            app.theme.accent
+        } else {
+            app.theme.muted
+        };
+        spans.push(Span::styled(value.clone(), style));
+    }
+    spans.push(Span::styled(key, app.theme.muted));
+    Some(Line::from(spans))
 }
 
 /// Draw an input bar: the notes about the text, then the prompt and the

@@ -263,6 +263,32 @@ pub fn error(
     scrolled(look, title, lines, scroll, width, height, frame, area)
 }
 
+/// A cell's whole value, wrapped, under its field's name. Gives how far it
+/// can scroll.
+pub fn value(
+    look: Look,
+    title: &str,
+    text: &str,
+    scroll: usize,
+    frame: &mut Frame,
+    area: Rect,
+) -> usize {
+    // At most 60 columns wide, or the screen less a margin, with a space on
+    // each side inside the borders.
+    let width = usize::from(area.width).saturating_sub(4).min(60);
+    let lines: Vec<Line> = if text.is_empty() {
+        vec![Line::styled(" (empty)", look.theme.muted)]
+    } else {
+        text.lines()
+            .flat_map(|line| wrap(line, width.saturating_sub(2)))
+            .map(|line| Line::raw(format!(" {line}")))
+            .collect()
+    };
+    let width = lines.iter().map(Line::width).max().unwrap_or(0) + 3;
+    let height = lines.len() + 2;
+    scrolled(look, title, lines, scroll, width, height, frame, area)
+}
+
 /// Lines in a frame, scrolled. Gives how far they can scroll.
 #[allow(clippy::too_many_arguments)]
 fn scrolled(

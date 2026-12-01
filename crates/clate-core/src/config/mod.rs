@@ -199,6 +199,9 @@ pub struct Keys {
     /// Choose which columns are shown, or on a board which fields are on
     /// the cards (until you quit).
     pub columns: KeyList,
+    /// In a table, show the selected cell's whole value, for one that's cut
+    /// short.
+    pub expand: KeyList,
     /// Move the selected card to the column on its left, which changes the
     /// board's `group_by` field.
     pub move_card_left: KeyList,
@@ -227,6 +230,9 @@ pub struct Keys {
     pub confirm: KeyList,
     /// Close a dialog or an input without changing anything.
     pub cancel: KeyList,
+    /// In the edit bar, fill in the first value suggested; press it again
+    /// for the next.
+    pub complete: KeyList,
     pub help: KeyList,
     pub quit: KeyList,
 }
@@ -242,6 +248,7 @@ pub struct Defaults {
     pub select: SelectDefaults,
     pub multi: MultiDefaults,
     pub view: ViewDefaults,
+    pub table: TableDefaults,
     pub board: BoardDefaults,
 }
 
@@ -252,6 +259,7 @@ pub struct DatabaseDefaults {
     pub fields: IndexMap<String, FieldConfig>,
     /// The views of a database that doesn't list its own.
     pub views: Vec<ViewConfig>,
+    pub new_items: NewItems,
 }
 
 /// What every field starts with.
@@ -299,6 +307,14 @@ pub struct ViewDefaults {
     pub sort: Vec<SortKey>,
 }
 
+/// What every table view starts with.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TableDefaults {
+    pub max_column_width: u16,
+    pub empty_cell: String,
+}
+
 /// What every board view starts with.
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -318,6 +334,38 @@ pub struct Database {
     /// accept `label`, `width` and `hidden`.
     pub fields: IndexMap<String, FieldConfig>,
     pub views: Vec<ViewConfig>,
+    pub new_items: NewItems,
+}
+
+/// How items added with `new_item` are written.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NewItems {
+    /// Whether a new item gets a checkbox: `like_above` (if the item it goes
+    /// below has one), `always` or `never`.
+    pub checkbox: NewItemCheckbox,
+    /// Where a new item goes when no row is selected: `top`, above the first
+    /// item (of the database's section, if it has one), or `bottom`, below
+    /// the last. With a row selected, it goes below that row.
+    pub without_selection: NewItemPlace,
+}
+
+/// Where a new item goes when no row is selected.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum NewItemPlace {
+    Top,
+    Bottom,
+}
+
+/// Whether a new item gets a checkbox.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum NewItemCheckbox {
+    /// If the item it goes below has one.
+    LikeAbove,
+    Always,
+    Never,
 }
 
 /// Where a database's items come from: a file (`notes.md`), the files a glob
@@ -338,8 +386,26 @@ pub enum SourceFiles {
     /// One Markdown file.
     File(PathBuf),
     /// The files in `folder` and below whose paths from `folder` match
-    /// `pattern` (see [`crate::discover::Glob`]).
-    Glob { folder: PathBuf, pattern: String },
+    /// `pattern` and none of `exclude` (see [`crate::discover::Glob`]).
+    Glob {
+        folder: PathBuf,
+        pattern: String,
+        exclude: Vec<String>,
+    },
+}
+
+impl SourceFiles {
+    /// The glob a glob source matches files with, `exclude` included. `None`
+    /// for one file, or a glob that can't be read (loading the config
+    /// checks them).
+    pub fn glob(&self) -> Option<Glob> {
+        match self {
+            SourceFiles::Glob {
+                pattern, exclude, ..
+            } => Glob::excluding(pattern, exclude).ok(),
+            SourceFiles::File(_) => None,
+        }
+    }
 }
 
 impl Source {
@@ -647,6 +713,13 @@ pub struct TableView {
     pub sort: Vec<SortKey>,
     /// Only show rows that match. Every row if not set.
     pub filter: Option<Filter>,
+    /// The widest a column gets when it fits its values, in characters.
+    /// Longer values are cut with `…`, and `expand` shows them in full. A
+    /// field's own `width` isn't limited by it.
+    pub max_column_width: u16,
+    /// What the selected row shows in its empty cells, so you can see which
+    /// fields the item doesn't have. Empty shows nothing.
+    pub empty_cell: String,
 }
 
 /// Cards in columns, one column per value of a field.
@@ -721,12 +794,14 @@ impl Config {
             }
         }
         for (name, db) in &self.databases {
-            let SourceFiles::Glob { folder, pattern } = &db.source.files else {
+            let (SourceFiles::Glob { folder, .. }, Some(glob)) =
+                (&db.source.files, db.source.files.glob())
+            else {
                 continue;
             };
             let matches = wanted
                 .strip_prefix(real(folder))
-                .is_ok_and(|relative| Glob::new(pattern).is_ok_and(|g| g.matches(relative)));
+                .is_ok_and(|relative| glob.matches(relative));
             if matches {
                 let mut db = db.clone();
                 db.source.files = SourceFiles::File(path.to_path_buf());
@@ -743,6 +818,7 @@ impl Config {
                 source: Source::file_source(path.to_path_buf()),
                 fields: self.defaults.database.fields.clone(),
                 views: self.defaults.database.views.clone(),
+                new_items: self.defaults.database.new_items.clone(),
             },
         )
     }

@@ -6,7 +6,8 @@
 
 use clate_core::collection::FileDoc;
 use clate_core::config::{
-    BUILT_IN_FIELDS, FILE_FIELD, Filter, RESERVED_NAMES, SourceFiles, ViewConfig,
+    BUILT_IN_FIELDS, FILE_FIELD, Filter, NewItemCheckbox, NewItemPlace, RESERVED_NAMES,
+    SourceFiles, ViewConfig,
 };
 use clate_core::discover::Glob;
 use clate_core::fields::{Field, Kind};
@@ -387,15 +388,28 @@ impl App {
             },
             (None, Some(section), _) => (
                 self.file_with_heading(section, column_file),
-                InsertAt::EndOfSection(section.clone()),
+                match self.db.new_items.without_selection {
+                    NewItemPlace::Top => InsertAt::StartOfSection(section.clone()),
+                    NewItemPlace::Bottom => InsertAt::EndOfSection(section.clone()),
+                },
             ),
-            (None, None, _) => (column_file.unwrap_or(0), InsertAt::End),
+            (None, None, _) => (
+                column_file.unwrap_or(0),
+                match self.db.new_items.without_selection {
+                    NewItemPlace::Top => InsertAt::Start,
+                    NewItemPlace::Bottom => InsertAt::End,
+                },
+            ),
         };
-        // A checkbox if the item it goes after has one.
-        let checkbox = reference
-            .and_then(|i| self.items().get(i))
-            .and_then(|i| i.checkbox)
-            .map(|_| false);
+        let checkbox = match self.db.new_items.checkbox {
+            NewItemCheckbox::Always => Some(false),
+            NewItemCheckbox::Never => None,
+            // A checkbox if the item it goes after has one.
+            NewItemCheckbox::LikeAbove => reference
+                .and_then(|i| self.items().get(i))
+                .and_then(|i| i.checkbox)
+                .map(|_| false),
+        };
         let view_filter = self.current_view().and_then(ViewConfig::filter).cloned();
         let bar_filter = self.state().filter.as_ref().map(|f| f.filter.clone());
         let filters: Vec<&Filter> = view_filter.iter().chain(bar_filter.iter()).collect();
@@ -439,6 +453,8 @@ impl App {
             input: TextInput::new(text),
             error: None,
             hint: None,
+            suggestions: Vec::new(),
+            completing: None,
         });
         self.check_bar();
     }
@@ -465,9 +481,11 @@ impl App {
             Action::Input(edit) => {
                 if let Mode::Edit(bar) = &mut self.mode {
                     bar.input.edit(edit);
+                    bar.completing = None;
                 }
                 self.check_bar();
             }
+            Action::Complete => self.complete_bar(),
             Action::Confirm => self.commit_bar(),
             Action::Cancel | Action::Quit => self.cancel_bar(),
             _ => {}
@@ -505,10 +523,85 @@ impl App {
             EditTarget::NewFile { .. } => self.check_new_file(text),
             EditTarget::MultiOther { field, .. } => (self.check_other(field, text).err(), None),
         };
+        // Suggested from the text as typed, so `complete` goes through the
+        // same ones however many times it's pressed.
+        let suggestions = match &bar.target {
+            EditTarget::Field { field, .. } => {
+                let typed = bar.completing.as_ref().map_or(text, |(typed, _)| typed);
+                self.suggestions(field, typed)
+            }
+            _ => Vec::new(),
+        };
         if let Mode::Edit(bar) = &mut self.mode {
             bar.error = error;
             bar.hint = hint;
+            bar.suggestions = suggestions;
         }
+    }
+
+    /// The `complete` action: fill in the first suggestion, or after that,
+    /// the next one, and round again.
+    fn complete_bar(&mut self) {
+        let Mode::Edit(bar) = &mut self.mode else {
+            return;
+        };
+        if bar.suggestions.is_empty() {
+            return;
+        }
+        let (typed, index) = match &bar.completing {
+            Some((typed, index)) => (typed.clone(), (index + 1) % bar.suggestions.len()),
+            None => (bar.input.text().to_string(), 0),
+        };
+        let Some(value) = bar.suggestions.get(index) else {
+            return;
+        };
+        bar.input = TextInput::new(value);
+        bar.completing = Some((typed, index));
+        self.check_bar();
+    }
+
+    /// The values already used for a text field, to suggest in the edit bar:
+    /// once each whatever their case, the most used first, and ones that
+    /// start with `typed` before ones that only contain it, leaving out
+    /// `typed` itself. Nothing for a field whose values don't repeat, like
+    /// notes, so the bar only suggests where picking one is likely.
+    fn suggestions(&self, name: &str, typed: &str) -> Vec<String> {
+        let Some(field) = self.fields.get(name) else {
+            return Vec::new();
+        };
+        if field.kind != Kind::Text {
+            return Vec::new();
+        }
+        // Each value, as first written, and how often it's used.
+        let mut used: Vec<(String, usize)> = Vec::new();
+        let mut total = 0;
+        for item in self.items() {
+            let Some(value) = field.raw(item) else {
+                continue;
+            };
+            total += 1;
+            match used.iter_mut().find(|(v, _)| v.eq_ignore_ascii_case(value)) {
+                Some((_, count)) => *count += 1,
+                None => used.push((value.to_string(), 1)),
+            }
+        }
+        if used.len() == total {
+            return Vec::new();
+        }
+        // Stable, so equally used values keep the order they're first used in.
+        used.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
+        let typed = typed.trim().to_lowercase();
+        let values = used.into_iter().map(|(value, _)| value);
+        if typed.is_empty() {
+            return values.collect();
+        }
+        let (starts, contains): (Vec<String>, Vec<String>) = values
+            .filter(|v| {
+                let v = v.to_lowercase();
+                v != typed && v.contains(&typed)
+            })
+            .partition(|v| v.to_lowercase().starts_with(&typed));
+        starts.into_iter().chain(contains).collect()
     }
 
     fn check_value(
@@ -1197,7 +1290,10 @@ impl App {
     /// added if it has no extension. It has to be a file the glob matches
     /// that isn't there yet.
     fn new_file_path(&self, text: &str) -> Result<(std::path::PathBuf, String), Problem> {
-        let SourceFiles::Glob { folder, pattern } = &self.db.source.files else {
+        let SourceFiles::Glob {
+            folder, pattern, ..
+        } = &self.db.source.files
+        else {
             return Err(Problem::new(
                 "only a database with a glob has several files",
                 None,
@@ -1223,11 +1319,17 @@ impl App {
         {
             name = format!("{name}.{}", ext.trim_start_matches('.'));
         }
-        let matches = Glob::new(pattern).is_ok_and(|g| g.matches(std::path::Path::new(&name)));
-        if !matches {
+        let path = std::path::Path::new(&name);
+        if !Glob::new(pattern).is_ok_and(|g| g.matches(path)) {
             return Err(Problem::new(
                 format!("`{name}` isn't a file the database's glob matches"),
                 Some(format!("its glob is `{pattern}`")),
+            ));
+        }
+        if !self.db.source.files.glob().is_some_and(|g| g.matches(path)) {
+            return Err(Problem::new(
+                format!("`{name}` is left out of the database by its `exclude`"),
+                None,
             ));
         }
         let path = folder.join(&name);

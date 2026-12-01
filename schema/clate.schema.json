@@ -407,6 +407,10 @@
           "$ref": "#/$defs/KeyList",
           "description": "Choose which columns are shown, or on a board which fields are on\nthe cards (until you quit)."
         },
+        "expand": {
+          "$ref": "#/$defs/KeyList",
+          "description": "In a table, show the selected cell's whole value, for one that's cut\nshort."
+        },
         "move_card_left": {
           "$ref": "#/$defs/KeyList",
           "description": "Move the selected card to the column on its left, which changes the\nboard's `group_by` field."
@@ -458,6 +462,10 @@
         "cancel": {
           "$ref": "#/$defs/KeyList",
           "description": "Close a dialog or an input without changing anything."
+        },
+        "complete": {
+          "$ref": "#/$defs/KeyList",
+          "description": "In the edit bar, fill in the first value suggested; press it again\nfor the next."
         },
         "help": {
           "$ref": "#/$defs/KeyList"
@@ -526,6 +534,9 @@
         "view": {
           "$ref": "#/$defs/ViewDefaults"
         },
+        "table": {
+          "$ref": "#/$defs/TableDefaults"
+        },
         "board": {
           "$ref": "#/$defs/BoardDefaults"
         }
@@ -548,6 +559,9 @@
             "$ref": "#/$defs/ViewConfig"
           },
           "description": "The views of a database that doesn't list its own."
+        },
+        "new_items": {
+          "$ref": "#/$defs/NewItems"
         }
       },
       "description": "What every database starts with."
@@ -953,6 +967,17 @@
                 }
               ],
               "description": "Only show rows that match. Every row if not set."
+            },
+            "max_column_width": {
+              "type": "integer",
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535,
+              "description": "The widest a column gets when it fits its values, in characters.\nLonger values are cut with `…`, and `expand` shows them in full. A\nfield's own `width` isn't limited by it."
+            },
+            "empty_cell": {
+              "type": "string",
+              "description": "What the selected row shows in its empty cells, so you can see which\nfields the item doesn't have. Empty shows nothing."
             }
           },
           "description": "Rows and columns."
@@ -1163,6 +1188,46 @@
       "description": "A date (YYYY-MM-DD), or a date relative to today: today, yesterday, tomorrow, +7d, -2w, +1m, +1y.",
       "type": "string"
     },
+    "NewItems": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "checkbox": {
+          "$ref": "#/$defs/NewItemCheckbox",
+          "description": "Whether a new item gets a checkbox: `like_above` (if the item it goes\nbelow has one), `always` or `never`."
+        },
+        "without_selection": {
+          "$ref": "#/$defs/NewItemPlace",
+          "description": "Where a new item goes when no row is selected: `top`, above the first\nitem (of the database's section, if it has one), or `bottom`, below\nthe last. With a row selected, it goes below that row."
+        }
+      },
+      "description": "How items added with `new_item` are written."
+    },
+    "NewItemCheckbox": {
+      "description": "Whether a new item gets a checkbox.",
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "always",
+            "never"
+          ]
+        },
+        {
+          "type": "string",
+          "const": "like_above",
+          "description": "If the item it goes below has one."
+        }
+      ]
+    },
+    "NewItemPlace": {
+      "type": "string",
+      "enum": [
+        "top",
+        "bottom"
+      ],
+      "description": "Where a new item goes when no row is selected."
+    },
     "FieldDefaults": {
       "type": "object",
       "additionalProperties": false,
@@ -1269,6 +1334,22 @@
       ],
       "description": "The type of a view."
     },
+    "TableDefaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_column_width": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "empty_cell": {
+          "type": "string"
+        }
+      },
+      "description": "What every table view starts with."
+    },
     "BoardDefaults": {
       "type": "object",
       "additionalProperties": false,
@@ -1310,6 +1391,9 @@
           "items": {
             "$ref": "#/$defs/ViewConfig"
           }
+        },
+        "new_items": {
+          "$ref": "#/$defs/NewItems"
         }
       },
       "description": "A database: the list items of a Markdown file, with its fields and views."
@@ -1340,6 +1424,13 @@
             "glob": {
               "type": "string",
               "description": "The Markdown files whose paths match this glob, like `notes/**/*.md`. `*` stays within a folder, and `**` matches any number of folders. Hidden and gitignored files are skipped."
+            },
+            "exclude": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Globs for files to leave out, matched like `glob`: `[old.md, \"drafts/*\"]`."
             },
             "section": {
               "type": "string",

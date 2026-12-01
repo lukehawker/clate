@@ -17,8 +17,8 @@ use clate_core::config::{
     self, Color, Config, Database, Filter, LoadOptions, Loaded, SortKey, Source, SourceFiles,
     Syntax, ViewConfig,
 };
-use clate_core::discover::{self, Glob};
-use clate_core::fields::Fields;
+use clate_core::discover;
+use clate_core::fields::{Fields, Kind};
 use clate_core::query::Group;
 use clate_core::{Item, query};
 use jiff::civil::Date;
@@ -49,6 +49,8 @@ pub enum Action {
     Sort,
     Filter,
     Columns,
+    /// Show the selected cell's whole value.
+    Expand,
     MoveCardLeft,
     MoveCardRight,
     /// Close an error message, clear the filter, or go to the start screen.
@@ -67,6 +69,8 @@ pub enum Action {
     Save,
     Confirm,
     Cancel,
+    /// In the edit bar: fill in a suggested value.
+    Complete,
     Help,
     Quit,
     /// Typing in a text input.
@@ -77,7 +81,7 @@ pub enum Action {
 
 /// The actions used while moving around the table: all of them but
 /// `confirm`, which is for pop-ups.
-const NORMAL_ACTIONS: [Action; 29] = [
+const NORMAL_ACTIONS: [Action; 30] = [
     Action::MoveUp,
     Action::MoveDown,
     Action::MoveLeft,
@@ -94,6 +98,7 @@ const NORMAL_ACTIONS: [Action; 29] = [
     Action::Sort,
     Action::Filter,
     Action::Columns,
+    Action::Expand,
     Action::MoveCardLeft,
     Action::MoveCardRight,
     Action::Back,
@@ -136,6 +141,12 @@ pub enum Mode {
     Prompt(Prompt),
     /// Showing the keys.
     Help { scroll: usize },
+    /// Showing a cell's whole value, under its field's name.
+    Value {
+        title: String,
+        text: String,
+        scroll: usize,
+    },
     /// Showing a config error, in full.
     ConfigError { report: Report, scroll: usize },
 }
@@ -226,6 +237,12 @@ pub struct EditBar {
     pub error: Option<Problem>,
     /// What will be written, when it isn't the text as typed: `→ 2026-12-01`.
     pub hint: Option<String>,
+    /// Values already used for the field that `complete` can fill in, for
+    /// the text as typed.
+    pub suggestions: Vec<String>,
+    /// While `complete` is going through the suggestions: the text as it was
+    /// typed, and which suggestion is filled in.
+    pub completing: Option<(String, usize)>,
 }
 
 /// What the edit bar's text is for. Items are indexes into the document's
@@ -454,10 +471,10 @@ pub fn read_source(source: &Source, syntax: &Syntax) -> miette::Result<(Collecti
             let file = FileDoc::new(path.clone(), file_name(path), text, syntax);
             Ok((Collection::new(vec![file]), Vec::new()))
         }
-        SourceFiles::Glob { folder, pattern } => {
+        SourceFiles::Glob { folder, .. } => {
             let mut files = Vec::new();
             let mut skipped = Vec::new();
-            for (path, name) in glob_paths(folder, pattern) {
+            for (path, name) in glob_paths(folder, &source.files) {
                 match read_markdown(&path) {
                     Ok(text) => files.push(FileDoc::new(path, name, text, syntax)),
                     Err(_) => skipped.push(name),
@@ -468,10 +485,11 @@ pub fn read_source(source: &Source, syntax: &Syntax) -> miette::Result<(Collecti
     }
 }
 
-/// The files a glob source matches now, with the names they're shown by:
-/// their paths from its folder, with `/` between folders.
-fn glob_paths(folder: &Path, pattern: &str) -> Vec<(PathBuf, String)> {
-    let Ok(glob) = Glob::new(pattern) else {
+/// The files a glob source matches now, leaving out its `exclude`, with the
+/// names they're shown by: their paths from its folder, with `/` between
+/// folders.
+fn glob_paths(folder: &Path, files: &SourceFiles) -> Vec<(PathBuf, String)> {
+    let Some(glob) = files.glob() else {
         // Checked when the config was loaded.
         return Vec::new();
     };
@@ -863,7 +881,12 @@ impl App {
         use Action::*;
         match self.mode {
             Mode::Normal => self.keymap.action_among(key, &NORMAL_ACTIONS),
-            Mode::Filter(_) | Mode::Edit(_) => self.keymap.text_action(key),
+            // Only the edit bar has suggestions to fill in.
+            Mode::Filter(_) => self
+                .keymap
+                .text_action(key)
+                .filter(|a| *a != Action::Complete),
+            Mode::Edit(_) => self.keymap.text_action(key),
             Mode::Picker(_) => self.keymap.action_among(
                 key,
                 &[
@@ -878,6 +901,12 @@ impl App {
                 key,
                 &[
                     MoveUp, MoveDown, PageUp, PageDown, FirstRow, Confirm, Cancel, Help, Quit,
+                ],
+            ),
+            Mode::Value { .. } => self.keymap.action_among(
+                key,
+                &[
+                    MoveUp, MoveDown, PageUp, PageDown, FirstRow, Confirm, Cancel, Expand, Quit,
                 ],
             ),
             // The config can be opened at the mistake.
@@ -907,7 +936,9 @@ impl App {
                 Mode::Edit(_) => self.update_edit(action),
                 Mode::Picker(_) => self.update_picker(action),
                 Mode::Prompt(_) => self.update_prompt(action),
-                Mode::Help { .. } | Mode::ConfigError { .. } => self.update_popup(action),
+                Mode::Help { .. } | Mode::Value { .. } | Mode::ConfigError { .. } => {
+                    self.update_popup(action)
+                }
             }
         }
         self.after_update();
@@ -928,6 +959,7 @@ impl App {
             Action::PickView => self.open_picker(PickerKind::View, self.view),
             Action::Sort => self.open_picker(PickerKind::Sort, 0),
             Action::Columns => self.open_picker(PickerKind::Columns, 0),
+            Action::Expand => self.expand_selected(),
             Action::MoveCardLeft => self.move_card(-1),
             Action::MoveCardRight => self.move_card(1),
             Action::Filter => self.open_filter(),
@@ -949,8 +981,49 @@ impl App {
             Action::OpenFile => self.open_file(),
             Action::EditConfig => self.edit_config(),
             // New databases are made on the start screen.
-            Action::Confirm | Action::Input(_) | Action::FilesChanged(_) | Action::NewDatabase => {}
+            Action::Confirm
+            | Action::Complete
+            | Action::Input(_)
+            | Action::FilesChanged(_)
+            | Action::NewDatabase => {}
         }
+    }
+
+    /// The `expand` action: show the selected cell's whole value, for one
+    /// that's cut short in its column.
+    fn expand_selected(&mut self) {
+        if self.is_board() {
+            let keys = self.keymap.keys_for(&Action::Edit);
+            self.info(&format!(
+                "Cards show their values in full: {keys} edits one."
+            ));
+            return;
+        }
+        let Some(item) = self.selected_item().cloned() else {
+            self.info("There's no row to show.");
+            return;
+        };
+        let columns = self.columns();
+        let Some(name) = columns.get(self.state().column.min(columns.len().saturating_sub(1)))
+        else {
+            return;
+        };
+        let field = self.fields.get(name);
+        let title = field.map_or_else(|| name.clone(), |f| f.label.clone());
+        let text = match field {
+            Some(f) if f.kind == Kind::Done => match item.checkbox {
+                Some(true) => "[x]".to_string(),
+                Some(false) => "[ ]".to_string(),
+                None => String::new(),
+            },
+            Some(f) => f.display(&item).unwrap_or_default(),
+            None => String::new(),
+        };
+        self.mode = Mode::Value {
+            title,
+            text,
+            scroll: 0,
+        };
     }
 
     /// Back out one step: close an error message, then clear the filter,
@@ -972,7 +1045,9 @@ impl App {
 
     fn update_popup(&mut self, action: Action) {
         let scroll = match &mut self.mode {
-            Mode::Help { scroll } | Mode::ConfigError { scroll, .. } => scroll,
+            Mode::Help { scroll }
+            | Mode::Value { scroll, .. }
+            | Mode::ConfigError { scroll, .. } => scroll,
             _ => return,
         };
         let end = self.popup_end.get();
@@ -982,7 +1057,7 @@ impl App {
             Action::PageUp => *scroll = scroll.saturating_sub(10),
             Action::PageDown => *scroll = scroll.saturating_add(10).min(end),
             Action::FirstRow => *scroll = 0,
-            Action::Cancel | Action::Confirm | Action::Help | Action::Quit => {
+            Action::Cancel | Action::Confirm | Action::Help | Action::Expand | Action::Quit => {
                 self.mode = Mode::Normal
             }
             Action::EditConfig => {

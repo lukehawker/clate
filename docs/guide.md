@@ -144,6 +144,7 @@ off with `…`.
 | `←` `→` or `h` `l` | Previous or next column |
 | `g` / `G`, or Home / End | First or last row |
 | ctrl+u / ctrl+d, or PageUp / PageDown | Up or down a screen |
+| `z` | In a table, the selected cell's whole value |
 | `?` | The keys that work here, and what they do |
 | `q` or ctrl+c | Quit. Closes a list or question first. |
 
@@ -193,6 +194,15 @@ or hides the selected one, and the list stays open so you can change
 several. A column you turn on goes at the end. "The view's own columns"
 goes back to the view's.
 
+A column is as wide as its longest value, up to 40 characters (the view's
+[`max_column_width`](config.md#tables)); a field's own `width` sets it
+exactly. A value that doesn't fit is cut with `…`, and `z` shows the
+selected cell in full.
+
+In the selected row, empty cells show `·`, so you can see which fields
+the item doesn't have. The view's [`empty_cell`](config.md#tables) changes
+the mark, and `""` turns it off.
+
 ## Editing
 
 Press Enter to edit the selected cell. What you get depends on the field's
@@ -214,6 +224,11 @@ due: +1w
   `tomorrow`, `+3d`, `-1w`, `+1m`.
 - Numbers are plain decimals: `12`, `-3`, `18.50`.
 - An empty value removes the attribute from the line.
+- For a text field whose values repeat, like `priority:: Med` on several
+  items, the line above the bar suggests the values already used, once
+  each, the most used first, narrowed as you type: `Med · Low   tab`. Tab
+  fills in the first; press it again for the next. Anything else you type
+  is written as it is, so a new value is just typed.
 - Enter saves the value and Esc leaves it as it was. Left and right, Home
   and End, Backspace and Delete edit the text.
 
@@ -281,9 +296,13 @@ each edit does to the file.
 nothing.
 
 - It goes below the selected item, with the same indent and bullet.
-  Numbered items count up. If there are no rows, it goes after the last
-  item, or at the end of the database's section.
-- It gets a checkbox if the item above it has one.
+  Numbered items count up. If there are no rows, like when the filter
+  matches nothing, it goes above the first item, or at the top of the
+  database's section; set [`new_items.without_selection`](config.md#new-items)
+  to `bottom` to put it after the last one instead.
+- It gets a checkbox if the item above it has one. To give every new item
+  a checkbox, or none, set the database's
+  [`new_items.checkbox`](config.md#new-items) to `always` or `never`.
 - It gets each field's `default`.
 - It gets the values the view's filter and the filter bar ask for with a
   plain `field: value`, so it shows up in the view you added it in. In a
@@ -384,12 +403,13 @@ column.
 
 ## Several files as one database
 
-A database can read every file a glob matches, like a folder of notes:
+A database can read every file a glob matches, like a folder of notes.
+`exclude` leaves files out (see [Several files](config.md#several-files)):
 
 ```yaml
 databases:
   notes:
-    source: { glob: "notes/**/*.md" }
+    source: { glob: "notes/**/*.md", exclude: [notes/archive.md] }
     views:
       - { name: All, columns: [title, status, file] }
       - { name: By file, type: board, group_by: file }

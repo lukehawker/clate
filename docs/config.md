@@ -218,6 +218,7 @@ databases:
 | `source` | The Markdown file, as a path relative to the config file it's written in. Or `{ file, section }` for only the items under a heading, or `{ glob, section }` for several files. |
 | `fields` | Settings for fields, by attribute name. See [Fields](#fields). Attributes that aren't listed still show up, with a guessed type. |
 | `views` | The database's views. See [Views](#views). If you leave this out, you get `defaults.database.views`: one table called `Table`. |
+| `new_items` | How items added with `n` are written. See [New items](#new-items). |
 
 `source` as a map:
 
@@ -225,7 +226,26 @@ databases:
 |---|---|
 | `file` | The Markdown file. |
 | `glob` | Instead of `file`: every Markdown file whose path matches this glob, relative to the config file's folder. |
+| `exclude` | With `glob`: globs for files to leave out, matched the same way, like `[old.md, "drafts/*"]`. |
 | `section` | Only the items under headings with this text, including the headings below them. With `glob`, in each file. |
+
+### New items
+
+```yaml
+databases:
+  tasks:
+    source: todo.md
+    new_items: { checkbox: always }   # every new item gets `[ ]`
+```
+
+| Setting | Default | What it is |
+|---|---|---|
+| `checkbox` | `like_above` | Whether a new item gets a checkbox: `like_above` gives it one if the item it goes below has one, `always` always does, and `never` never does. |
+| `without_selection` | `top` | Where a new item goes when no row is selected, like when the filter matches nothing: `top` puts it above the first item, and `bottom` below the last. In a database of one section, that's the section's first or last item. With a row selected, it goes below that row. |
+
+To set it for every database, put it in
+[`defaults.database`](#defaults): `defaults: { database: { new_items: {
+checkbox: always } } }`.
 
 ### Several files
 
@@ -240,6 +260,14 @@ folder: `*` matches any name within a folder, `**` any number of folders,
 | `notes/**/*.md` | the `.md` files in `notes` and every folder inside it |
 | `**/*.md` | every `.md` file in the config file's folder and below |
 | `{inbox,projects/*}.md` | `inbox.md`, and the `.md` files in `projects` |
+
+To leave some files out, list them, or globs for them, in `exclude`:
+
+```yaml
+databases:
+  todo:
+    source: { glob: "*.md", exclude: [README.md, "archive/*"] }
+```
 
 Hidden files and folders (whose names start with `.`, like `.obsidian`)
 are skipped, and so is anything a `.gitignore` or `.ignore` file leaves
@@ -377,6 +405,8 @@ A database has one or more views, shown as tabs. Every view has:
 | Setting | Default | What it is |
 |---|---|---|
 | `columns` | every field that isn't `hidden` | The columns, in order. |
+| `max_column_width` | `40` | The widest a column gets when it fits its values, in characters, at least 8. Longer values are cut with `…`, and `expand` (`z`) shows the selected cell in full. A field's own `width` isn't limited by it. |
+| `empty_cell` | `"·"` | What the selected row shows in its empty cells, in the muted colour, so you can see which fields the item doesn't have. `""` shows nothing. |
 
 ```yaml
 - name: Due soon
@@ -544,6 +574,7 @@ differently: `help: "?"`, `edit_config: ","`.
 | `sort` | `s` | Sort by a field, until you quit. |
 | `filter` | `/` | Open the filter bar. |
 | `columns` | `c` | Show or hide columns, or on a board, choose the fields on cards, until you quit. |
+| `expand` | `z` | In a table, show the selected cell's whole value in a pop-up, for one that's cut short with `…`. |
 | `move_card_left` | `H`, `shift+left` | Move the card to the column on its left. |
 | `move_card_right` | `L`, `shift+right` | Move the card to the column on its right. |
 | `back` | `esc`, `backspace` | Back out one step: close an error message, then clear the filter, then go to the start screen, to open another file or database. |
@@ -558,6 +589,7 @@ differently: `help: "?"`, `edit_config: ","`.
 | `save` | `ctrl+s` | Save, when `autosave` is off. |
 | `confirm` | `enter` | Choose in a list or question, or apply what's typed. |
 | `cancel` | `esc` | Close a list, question or bar without changing anything. |
+| `complete` | `tab` | In the edit bar, fill in the first suggested value; press it again for the next. See [Editing](guide.md#editing). |
 | `help` | `?` | List the keys that work on the screen you're on, what they do, and their names here. |
 | `quit` | `q`, `ctrl+c` | Quit. Closes a list or question first. |
 
@@ -673,10 +705,11 @@ defaults:
 
 | Setting | What it holds | Built-in value |
 |---|---|---|
-| `database` | `fields` and `views` for every database | no fields, and `views: [{ name: Table, type: table }]` |
+| `database` | `fields`, `views` and `new_items` for every database | no fields, `views: [{ name: Table, type: table }]`, and `new_items: { checkbox: like_above, without_selection: top }` |
 | `field` | settings for every field | `type: auto`, `hidden: false` |
 | `date` | settings for date fields | `format: "%Y-%m-%d"` |
 | `select` | settings for select fields | `options: []`, `strict: false` |
 | `multi` | settings for multi fields | `options: []`, `strict: false`, `separator: ","` |
 | `view` | settings for every view | `type: table`, `sort: []` |
+| `table` | settings for table views | `max_column_width: 40`, `empty_cell: "·"` |
 | `board` | settings for board views | `card: []`, `hide_empty_groups: false`, `column_width: 26` |

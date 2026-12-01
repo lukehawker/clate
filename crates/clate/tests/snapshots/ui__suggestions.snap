@@ -1,0 +1,13 @@
+---
+source: crates/clate/tests/ui.rs
+expression: "screen(&app, 60, 9)"
+---
+" Table                                                      "
+"                                                            "
+"title done p   section                                      "
+"b          Low                                              "
+"c          med                                              "
+"d     ·    ·   ·                                            "
+"  Med · Low   tab                                           "
+"p:                                                          "
+" db › Table   4 of 4 rows                 esc back · ? help "

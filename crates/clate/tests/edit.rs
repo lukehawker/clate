@@ -567,6 +567,75 @@ fn an_edited_item_that_no_longer_matches_the_filter_is_hidden() {
     assert_eq!(p.selected(), "Plan trip", "the next row is selected");
 }
 
+// ---- suggestions -----------------------------------------------------------
+
+const PRIORITIES: &str = "- a p:: Med notes:: one\n- b p:: Low notes:: two\n- c p:: med\n- d\n";
+const NO_FIELDS: &str = "databases:\n  db:\n    source: todo.md\n";
+
+fn suggestions(p: &Project) -> Vec<String> {
+    p.bar().suggestions.clone()
+}
+
+#[test]
+fn the_edit_bar_suggests_values_already_used() {
+    let mut p = Project::from(PRIORITIES, NO_FIELDS, &[]);
+    p.edit("d", "p");
+    assert_eq!(
+        suggestions(&p),
+        vec!["Med", "Low"],
+        "once each whatever their case, the most used first"
+    );
+    p.type_text("l");
+    assert_eq!(suggestions(&p), vec!["Low"]);
+    p.type_text("ow");
+    assert!(suggestions(&p).is_empty(), "not the value already typed");
+}
+
+#[test]
+fn complete_fills_in_a_suggestion_and_again_the_next() {
+    let mut p = Project::from(PRIORITIES, NO_FIELDS, &[]);
+    p.edit("d", "p");
+    p.press(Action::Complete);
+    assert_eq!(p.bar().input.text(), "Med");
+    p.press(Action::Complete);
+    assert_eq!(p.bar().input.text(), "Low");
+    p.press(Action::Complete);
+    assert_eq!(p.bar().input.text(), "Med", "round again");
+    p.press(Action::Complete);
+    p.press(Action::Confirm);
+    assert!(p.file().contains("- d p:: Low\n"), "{}", p.file());
+}
+
+#[test]
+fn typing_after_completing_starts_again() {
+    let mut p = Project::from(PRIORITIES, NO_FIELDS, &[]);
+    p.edit("d", "p");
+    p.type_text("m");
+    p.press(Action::Complete);
+    assert_eq!(p.bar().input.text(), "Med");
+    p.press(Action::Input(InputEdit::Backspace));
+    assert_eq!(suggestions(&p), vec!["Med"], "suggested from `Me`");
+}
+
+#[test]
+fn a_new_value_is_just_typed() {
+    let mut p = Project::from(PRIORITIES, NO_FIELDS, &[]);
+    p.edit("d", "p");
+    p.type_text("High");
+    p.press(Action::Confirm);
+    assert!(p.file().contains("- d p:: High\n"), "{}", p.file());
+}
+
+#[test]
+fn fields_whose_values_dont_repeat_suggest_nothing() {
+    let mut p = Project::from(PRIORITIES, NO_FIELDS, &[]);
+    p.edit("c", "notes");
+    assert!(suggestions(&p).is_empty(), "notes are all different");
+    p.press(Action::Cancel);
+    p.edit("c", "title");
+    assert!(suggestions(&p).is_empty(), "titles aren't suggested");
+}
+
 // ---- adding --------------------------------------------------------------
 
 #[test]
@@ -590,6 +659,37 @@ fn new_items_go_below_the_selected_one_with_defaults() {
 }
 
 #[test]
+fn new_items_can_always_get_a_checkbox() {
+    let mut p = Project::with(&["databases.tasks.new_items.checkbox=always"]);
+    p.select("Fix tap");
+    p.press(Action::NewItem);
+    p.type_text("Paint fence");
+    p.press(Action::Confirm);
+    assert_eq!(
+        p.file(),
+        format!("{MARKDOWN}- [ ] Paint fence status:: todo\n"),
+        "a checkbox, although the item above has none"
+    );
+}
+
+#[test]
+fn new_items_can_never_get_a_checkbox() {
+    let mut p = Project::with(&["databases.tasks.new_items.checkbox=never"]);
+    p.select("Send invoice");
+    p.press(Action::NewItem);
+    p.type_text("Call bank");
+    p.press(Action::Confirm);
+    assert_eq!(
+        p.file(),
+        with_line(
+            "cost:: 12.50\n",
+            "cost:: 12.50\n- Call bank status:: todo\n"
+        ),
+        "no checkbox, although the item above has one"
+    );
+}
+
+#[test]
 fn new_items_get_the_values_the_view_filters_for() {
     let mut p = Project::new();
     p.press(Action::Filter);
@@ -601,13 +701,32 @@ fn new_items_get_the_values_the_view_filters_for() {
     p.press(Action::Confirm);
     assert_eq!(
         p.file(),
-        format!("{MARKDOWN}- Late one status:: todo priority:: medium\n"),
-        "no row to go after, so it goes after the last item"
+        with_line(
+            "## Work\n\n",
+            "## Work\n\n- Late one status:: todo priority:: medium\n"
+        ),
+        "no row to go after, so it goes above the first item, and with nothing above it, no checkbox"
     );
     assert_eq!(
         p.selected(),
         "Late one",
         "it matches the filter, so it's shown"
+    );
+}
+
+#[test]
+fn new_items_without_a_selection_can_go_at_the_bottom() {
+    let mut p = Project::with(&["databases.tasks.new_items.without_selection=bottom"]);
+    p.press(Action::Filter);
+    p.type_text("priority: medium");
+    p.press(Action::Confirm);
+    p.press(Action::NewItem);
+    p.type_text("Late one");
+    p.press(Action::Confirm);
+    assert_eq!(
+        p.file(),
+        format!("{MARKDOWN}- Late one status:: todo priority:: medium\n"),
+        "after the last item, like it"
     );
 }
 

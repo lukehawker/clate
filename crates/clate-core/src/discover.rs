@@ -57,29 +57,46 @@ pub fn scan(root: &Path, home: &Home) -> Found {
 
 /// A glob for the files of a source, like `notes/**/*.md`, matched against
 /// paths relative to the source's folder. `*` and `?` stay within a folder,
-/// `**` matches any number of folders, and `{a,b}` matches either.
+/// `**` matches any number of folders, and `{a,b}` matches either. It can
+/// leave out paths that other globs match.
 #[derive(Clone, Debug)]
 pub struct Glob {
     matcher: globset::GlobMatcher,
+    exclude: Vec<globset::GlobMatcher>,
 }
 
 impl Glob {
     /// Read a glob. On failure, what's wrong with it.
     pub fn new(pattern: &str) -> Result<Glob, String> {
-        let glob = globset::GlobBuilder::new(pattern)
-            .literal_separator(true)
-            .backslash_escape(true)
-            .build()
-            .map_err(|e| e.kind().to_string())?;
+        Glob::excluding(pattern, &[])
+    }
+
+    /// Read a glob that leaves out the paths any of `exclude` match. On
+    /// failure, what's wrong with the first glob that can't be read.
+    pub fn excluding(pattern: &str, exclude: &[String]) -> Result<Glob, String> {
         Ok(Glob {
-            matcher: glob.compile_matcher(),
+            matcher: matcher(pattern)?,
+            exclude: exclude
+                .iter()
+                .map(|p| matcher(p))
+                .collect::<Result<_, _>>()?,
         })
     }
 
-    /// Whether a path, relative to the source's folder, matches.
+    /// Whether a path, relative to the source's folder, matches and isn't
+    /// left out.
     pub fn matches(&self, relative: &Path) -> bool {
-        self.matcher.is_match(relative)
+        self.matcher.is_match(relative) && !self.exclude.iter().any(|e| e.is_match(relative))
     }
+}
+
+fn matcher(pattern: &str) -> Result<globset::GlobMatcher, String> {
+    let glob = globset::GlobBuilder::new(pattern)
+        .literal_separator(true)
+        .backslash_escape(true)
+        .build()
+        .map_err(|e| e.kind().to_string())?;
+    Ok(glob.compile_matcher())
 }
 
 /// The files in `folder` and below that `glob` matches, as paths relative to

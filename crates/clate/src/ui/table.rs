@@ -1,6 +1,7 @@
 //! The table view.
 
 use clate_core::Item;
+use clate_core::config::ViewConfig;
 use clate_core::fields::{Field, Kind, Value};
 use ratatui::Frame;
 use ratatui::layout::{Alignment, Constraint, Rect};
@@ -42,6 +43,13 @@ pub fn render(app: &App, frame: &mut Frame, area: Rect) {
         .map(|item| fields.iter().map(|f| cell(app, item, *f)).collect())
         .collect();
 
+    // A field's own width, or else what fits its values, up to the view's
+    // `max_column_width`.
+    let table = match app.current_view() {
+        Some(ViewConfig::Table(table)) => Some(table),
+        _ => None,
+    };
+    let max_width = table.map_or(usize::MAX, |t| usize::from(t.max_column_width));
     let widths: Vec<usize> = fields
         .iter()
         .enumerate()
@@ -52,9 +60,11 @@ pub fn render(app: &App, frame: &mut Frame, area: Rect) {
                 .map(|row| spans_width(&row[i]))
                 .chain(std::iter::once(headers[i].width()))
                 .max()
-                .unwrap_or(0),
+                .unwrap_or(0)
+                .min(max_width),
         })
         .collect();
+    let empty_cell = table.map_or("", |t| t.empty_cell.as_str());
 
     let selected_column = app.state().column.min(columns.len().saturating_sub(1));
     let shown = visible_columns(&widths, selected_column, usize::from(area.width));
@@ -111,7 +121,11 @@ pub fn render(app: &App, frame: &mut Frame, area: Rect) {
             };
             let mut row = row;
             let line_cells = shown.iter().map(|&(i, w)| {
-                let spans = std::mem::take(&mut row[i]);
+                let mut spans = std::mem::take(&mut row[i]);
+                // The selected row shows which fields the item doesn't have.
+                if is_selected && spans_width(&spans) == 0 && !empty_cell.is_empty() {
+                    spans = vec![Span::styled(empty_cell.to_string(), app.theme.muted)];
+                }
                 let mut line = Line::from(fit(spans, w));
                 if is_selected && i == selected_column {
                     line = line.style(toggle_reversed(row_style));

@@ -70,6 +70,14 @@ pub fn render(app: &App, frame: &mut Frame) {
             let end = popup::help(popup::Look::of(app), &app_help(app), *scroll, frame, area);
             app.popup_end.set(end);
         }
+        Mode::Value {
+            title,
+            text,
+            scroll,
+        } => {
+            let end = popup::value(popup::Look::of(app), title, text, *scroll, frame, area);
+            app.popup_end.set(end);
+        }
         Mode::ConfigError { report, scroll } => {
             let end = popup::error(
                 popup::Look::of(app),
@@ -109,6 +117,24 @@ pub fn app_help(app: &App) -> Vec<HelpSection> {
         editing.push((MoveCardRight, "move card to the right"));
     }
     editing.extend([(Undo, "undo"), (Redo, "redo"), (Save, "save now")]);
+    let mut views = vec![
+        (NextView, "next view"),
+        (PrevView, "previous view"),
+        (PickView, "choose a view"),
+        (Filter, "filter"),
+        (Sort, "sort"),
+        (
+            Columns,
+            if board {
+                "choose card fields"
+            } else {
+                "choose columns"
+            },
+        ),
+    ];
+    if !board {
+        views.push((Expand, "show a cell in full"));
+    }
     vec![
         HelpSection {
             heading: "Moving around",
@@ -129,21 +155,7 @@ pub fn app_help(app: &App) -> Vec<HelpSection> {
         },
         HelpSection {
             heading: "Views",
-            actions: vec![
-                (NextView, "next view"),
-                (PrevView, "previous view"),
-                (PickView, "choose a view"),
-                (Filter, "filter"),
-                (Sort, "sort"),
-                (
-                    Columns,
-                    if board {
-                        "choose card fields"
-                    } else {
-                        "choose columns"
-                    },
-                ),
-            ],
+            actions: views,
         },
         HelpSection {
             heading: "Files",

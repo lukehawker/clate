@@ -3,10 +3,10 @@ source: crates/clate/tests/ui.rs
 expression: "screen(&app, 44, 16)"
 ---
 "┌ Keys ────────────────────────────────────┐"
-"│   v                 choose a view        │"
 "│   /                 filter               │"
 "│   s                 sort                 │"
 "│   c                 choose columns       │"
+"│   z                 show a cell in full  │"
 "│                                          │"
 "│ Files                                    │"
 "│   e                 open in your editor  │"

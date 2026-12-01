@@ -6,8 +6,8 @@
 use std::path::PathBuf;
 
 use clate_core::config::{
-    self, Color, Config, FieldConfig, KeyCode, LoadOptions, Loaded, RowMode, SourceFiles,
-    ThemeSlot, ViewConfig,
+    self, Color, Config, FieldConfig, KeyCode, LoadOptions, Loaded, NewItemCheckbox, NewItemPlace,
+    RowMode, SourceFiles, ThemeSlot, ViewConfig,
 };
 
 fn repo() -> PathBuf {
@@ -176,6 +176,67 @@ fn database_without_views_gets_the_default_view() {
 }
 
 #[test]
+fn new_items_get_a_checkbox_like_the_item_above_by_default() {
+    let loaded = load_project("databases:\n  db:\n    source: notes.md\n").unwrap();
+    assert_eq!(
+        loaded.config.databases["db"].new_items.checkbox,
+        NewItemCheckbox::LikeAbove
+    );
+    assert_eq!(
+        loaded.config.databases["db"].new_items.without_selection,
+        NewItemPlace::Top
+    );
+}
+
+#[test]
+fn the_new_item_checkbox_can_be_set_for_one_database_or_all() {
+    let loaded = load_project(
+        "defaults:\n  database:\n    new_items: { checkbox: never }\n\
+         databases:\n  a:\n    source: a.md\n    new_items: { checkbox: always }\n  b:\n    source: b.md\n",
+    )
+    .unwrap();
+    let dbs = &loaded.config.databases;
+    assert_eq!(dbs["a"].new_items.checkbox, NewItemCheckbox::Always);
+    assert_eq!(dbs["b"].new_items.checkbox, NewItemCheckbox::Never);
+}
+
+#[test]
+fn error_bad_new_item_checkbox() {
+    insta::assert_snapshot!(error_for(
+        "databases:\n  db:\n    source: a.md\n    new_items: { checkbox: sometimes }\n"
+    ));
+}
+
+#[test]
+fn table_settings_can_be_set_for_every_table_or_one() {
+    let yaml = [
+        "defaults:",
+        "  table: { max_column_width: 30, empty_cell: '-' }",
+        "databases:",
+        "  db:",
+        "    source: a.md",
+        "    views:",
+        "      - { name: A, type: table }",
+        "      - { name: B, type: table, max_column_width: 12, empty_cell: '' }",
+    ]
+    .join("\n");
+    let loaded = load_project(&yaml).unwrap();
+    let views = &loaded.config.databases["db"].views;
+    let (ViewConfig::Table(a), ViewConfig::Table(b)) = (&views[0], &views[1]) else {
+        panic!("two tables");
+    };
+    assert_eq!((a.max_column_width, a.empty_cell.as_str()), (30, "-"));
+    assert_eq!((b.max_column_width, b.empty_cell.as_str()), (12, ""));
+}
+
+#[test]
+fn error_table_max_column_width_too_narrow() {
+    insta::assert_snapshot!(error_for(
+        "databases:\n  p:\n    source: a.md\n    views:\n      - { name: T, type: table, max_column_width: 3 }\n"
+    ));
+}
+
+#[test]
 fn field_declared_with_nothing_is_allowed() {
     let loaded =
         load_project("databases:\n  db:\n    source: x.md\n    fields:\n      owner:\n").unwrap();
@@ -233,6 +294,7 @@ fn example_config_loads() {
         SourceFiles::Glob {
             folder: std::fs::canonicalize(&examples).unwrap(),
             pattern: "notes/*.md".to_string(),
+            exclude: Vec::new(),
         }
     );
 
@@ -345,10 +407,32 @@ fn glob_sources_are_relative_to_the_config_file() {
         SourceFiles::Glob {
             folder: files.dir.path().to_path_buf(),
             pattern: "notes/**/*.md".to_string(),
+            exclude: Vec::new(),
         }
     );
     assert_eq!(source.section.as_deref(), Some("Tasks"));
     assert_eq!(source.file(), None);
+}
+
+#[test]
+fn a_glob_source_can_leave_files_out() {
+    let files = Files::new(&[
+        (
+            "clate.yaml",
+            "databases:\n  notes:\n    source: { glob: \"*.md\", exclude: [old.md, \"drafts/*\"] }\n",
+        ),
+        ("a.md", ""),
+        ("old.md", ""),
+    ]);
+    let loaded = files.load().unwrap();
+    let SourceFiles::Glob { exclude, .. } = &loaded.config.databases["notes"].source.files else {
+        panic!("a glob source");
+    };
+    assert_eq!(exclude, &vec!["old.md".to_string(), "drafts/*".to_string()]);
+    let (name, _) = loaded.config.database_for_file(&files.path("a.md"));
+    assert_eq!(name, "notes");
+    let (name, _) = loaded.config.database_for_file(&files.path("old.md"));
+    assert_eq!(name, "old", "left out of `notes`, so it gets its own");
 }
 
 #[test]
@@ -661,6 +745,20 @@ fn error_source_without_file_or_glob() {
 fn error_bad_glob() {
     insta::assert_snapshot!(error_for(
         "databases:\n  p:\n    source: { glob: \"notes/[a.md\" }\n"
+    ));
+}
+
+#[test]
+fn error_bad_exclude_glob() {
+    insta::assert_snapshot!(error_for(
+        "databases:\n  n:\n    source: { glob: \"*.md\", exclude: [ok.md, \"[bad.md\"] }\n"
+    ));
+}
+
+#[test]
+fn error_exclude_without_glob() {
+    insta::assert_snapshot!(error_for(
+        "databases:\n  n:\n    source: { file: a.md, exclude: [b.md] }\n"
     ));
 }
 

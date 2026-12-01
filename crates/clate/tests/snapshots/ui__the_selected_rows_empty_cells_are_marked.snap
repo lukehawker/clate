@@ -1,0 +1,10 @@
+---
+source: crates/clate/tests/ui.rs
+expression: "screen(&app, 90, 6)"
+---
+" All                                                                                      "
+"                                                                                          "
+"title                 done status notes                    section                        "
+"Short                 [ ]  todo   ·                        ·                              "
+"Write the long report [ ]  doing  a note far too long to …                                "
+" db › All   2 of 2 rows                                                 esc back · ? help "

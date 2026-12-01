@@ -123,6 +123,7 @@ keys:
   sort: s
   filter: /
   columns: c
+  expand: z                # tables: show the selected cell's whole value
   move_card_left: [H, shift+left]     # boards: move the card a column left
   move_card_right: [L, shift+right]   # boards: move the card a column right
   back: [esc, backspace]   # close a message, clear the filter, then go to the start screen
@@ -137,6 +138,7 @@ keys:
   save: ctrl+s
   confirm: enter
   cancel: esc
+  complete: tab            # in the edit bar: fill in a suggested value
   help: "?"
   quit: [q, ctrl+c]
 
@@ -156,6 +158,9 @@ defaults:
     views:                 # the views of a database that doesn't list any
       - name: Table
         type: table
+    new_items:             # items added with `n`
+      checkbox: like_above # like_above (if the item above has one), always or never
+      without_selection: top # where it goes with no row selected: top or bottom
   field:                   # every field
     type: auto             # a field without a type gets one guessed from its values
     hidden: false
@@ -171,6 +176,9 @@ defaults:
   view:                    # every view
     type: table
     sort: []
+  table:                   # table views
+    max_column_width: 40   # characters, for columns that fit their values
+    empty_cell: "·"        # shown in the selected row's empty cells
   board:                   # board views
     card: []               # fields shown on each card
     hide_empty_groups: false

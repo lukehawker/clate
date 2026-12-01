@@ -26,6 +26,7 @@ impl<'de> Deserialize<'de> for Source {
         struct Full {
             file: Option<PathBuf>,
             glob: Option<String>,
+            exclude: Option<Vec<String>>,
             section: Option<String>,
         }
 
@@ -33,13 +34,19 @@ impl<'de> Deserialize<'de> for Source {
         impl<'de> Visitor<'de> for SourceVisitor {
             type Value = Source;
             fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a file name, `{ file, section }` or `{ glob, section }`")
+                f.write_str("a file name, `{ file, section }` or `{ glob, exclude, section }`")
             }
             fn visit_str<E: de::Error>(self, v: &str) -> Result<Source, E> {
                 Ok(Source::file_source(PathBuf::from(v)))
             }
             fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Source, A::Error> {
                 let full = Full::deserialize(de::value::MapAccessDeserializer::new(map))?;
+                if full.file.is_some() && full.exclude.is_some() {
+                    return Err(error_with_help(
+                        "`exclude` only goes with a `glob`",
+                        "to leave files out of several, use `{ glob: \"*.md\", exclude: [old.md] }`",
+                    ));
+                }
                 let files = match (full.file, full.glob) {
                     (Some(file), None) => SourceFiles::File(file),
                     // The folder is the config file's, filled in once it's
@@ -47,6 +54,7 @@ impl<'de> Deserialize<'de> for Source {
                     (None, Some(pattern)) => SourceFiles::Glob {
                         folder: PathBuf::new(),
                         pattern,
+                        exclude: full.exclude.unwrap_or_default(),
                     },
                     (Some(_), Some(_)) => {
                         return Err(error_with_help(
@@ -94,6 +102,7 @@ impl JsonSchema for Source {
                     "type": "object",
                     "properties": {
                         "glob": { "type": "string", "description": "The Markdown files whose paths match this glob, like `notes/**/*.md`. `*` stays within a folder, and `**` matches any number of folders. Hidden and gitignored files are skipped." },
+                        "exclude": { "type": "array", "items": { "type": "string" }, "description": "Globs for files to leave out, matched like `glob`: `[old.md, \"drafts/*\"]`." },
                         "section": { "type": "string", "description": "Only items under headings with this text, in each file, including the headings below them." }
                     },
                     "required": ["glob"],
