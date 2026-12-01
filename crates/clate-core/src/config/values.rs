@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::Deserialize;
-use serde::de::{self, Deserializer, MapAccess, Visitor};
+use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
 
 use super::de::error_with_help;
 use super::{Color, SelectOption, SortKey, Source, SourceFiles};
@@ -19,6 +19,32 @@ pub(crate) fn scalar_schema(_: &mut SchemaGenerator) -> Schema {
     json_schema!({ "type": ["string", "number", "boolean", "null"] })
 }
 
+/// Text, or a list of it: `old.md` or `[old.md, drafts/*]`.
+struct OneOrMore(Vec<String>);
+
+impl<'de> Deserialize<'de> for OneOrMore {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct OneOrMoreVisitor;
+        impl<'de> Visitor<'de> for OneOrMoreVisitor {
+            type Value = OneOrMore;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("a name, or a list of them like `[old.md, \"drafts/*\"]`")
+            }
+            fn visit_str<E: de::Error>(self, v: &str) -> Result<OneOrMore, E> {
+                Ok(OneOrMore(vec![v.to_string()]))
+            }
+            fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<OneOrMore, A::Error> {
+                let mut all = Vec::new();
+                while let Some(one) = seq.next_element::<String>()? {
+                    all.push(one);
+                }
+                Ok(OneOrMore(all))
+            }
+        }
+        deserializer.deserialize_any(OneOrMoreVisitor)
+    }
+}
+
 impl<'de> Deserialize<'de> for Source {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         #[derive(Deserialize)]
@@ -26,7 +52,7 @@ impl<'de> Deserialize<'de> for Source {
         struct Full {
             file: Option<PathBuf>,
             glob: Option<String>,
-            exclude: Option<Vec<String>>,
+            exclude: Option<OneOrMore>,
             section: Option<String>,
         }
 
@@ -54,7 +80,7 @@ impl<'de> Deserialize<'de> for Source {
                     (None, Some(pattern)) => SourceFiles::Glob {
                         folder: PathBuf::new(),
                         pattern,
-                        exclude: full.exclude.unwrap_or_default(),
+                        exclude: full.exclude.map(|e| e.0).unwrap_or_default(),
                     },
                     (Some(_), Some(_)) => {
                         return Err(error_with_help(
@@ -102,7 +128,7 @@ impl JsonSchema for Source {
                     "type": "object",
                     "properties": {
                         "glob": { "type": "string", "description": "The Markdown files whose paths match this glob, like `notes/**/*.md`. `*` stays within a folder, and `**` matches any number of folders. Hidden and gitignored files are skipped." },
-                        "exclude": { "type": "array", "items": { "type": "string" }, "description": "Globs for files to leave out, matched like `glob`: `[old.md, \"drafts/*\"]`." },
+                        "exclude": { "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }], "description": "Globs for files to leave out, matched like `glob`: `old.md`, or a list like `[old.md, \"drafts/*\"]`." },
                         "section": { "type": "string", "description": "Only items under headings with this text, in each file, including the headings below them." }
                     },
                     "required": ["glob"],

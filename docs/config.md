@@ -227,7 +227,7 @@ databases:
 |---|---|
 | `file` | The Markdown file. |
 | `glob` | Instead of `file`: every Markdown file whose path matches this glob, relative to the config file's folder. |
-| `exclude` | With `glob`: globs for files to leave out, matched the same way, like `[old.md, "drafts/*"]`. |
+| `exclude` | With `glob`: files to leave out, matched the same way: one, like `old.md`, or a list, like `[old.md, "drafts/*"]`. |
 | `section` | Only the items under headings with this text, including the headings below them. With `glob`, in each file. |
 
 ### New items
