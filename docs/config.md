@@ -290,6 +290,17 @@ To set it for every database, put it in
 [`defaults.database`](#defaults). A database's own `when_done` adds to it,
 field by field.
 
+Databases that clate writes for you (with `clate config init`, New
+database, `,` on a file without one, and `V`) have both lines commented
+out, ready to turn on by taking out the `#`. If the file has a select field
+with a `done` option, they use it:
+
+```yaml
+    # Remove the # to set fields when you tick or untick an item (space):
+    # when_done: { status: done, completed: today }
+    # when_undone: { status: todo, completed: "" }
+```
+
 ### Several files
 
 With `glob`, the database's rows are the items of every file that matches,

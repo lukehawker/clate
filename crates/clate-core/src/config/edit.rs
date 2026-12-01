@@ -180,9 +180,13 @@ impl ViewEntry {
 
 /// A database for one file, as YAML with its name at the start of the first
 /// line, like [`add_database`] takes: its source, a path relative to the
-/// config, and its views. Nothing else, so its fields are guessed as before.
+/// config, and its views, with `when_done` and `when_undone` commented out.
+/// Nothing else, so its fields are guessed as before.
 pub fn file_database(name: &str, source: &str, views: &[ViewEntry]) -> String {
     let mut out = format!("{}:\n  source: {}\n", yaml::key(name), yaml::text(source));
+    for line in super::init::when_done_lines(None) {
+        out.push_str(&format!("  {line}\n"));
+    }
     if !views.is_empty() {
         out.push_str("  views:\n");
         for view in views {

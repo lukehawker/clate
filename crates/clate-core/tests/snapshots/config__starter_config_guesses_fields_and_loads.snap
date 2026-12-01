@@ -17,6 +17,9 @@ databases:
       due: { type: date }
       owner: { type: text }
       cost: { type: number }
+    # Remove the # to set fields when you tick or untick an item (space):
+    # when_done: { status: done, completed: today }
+    # when_undone: { status: todo, completed: "" }
     views:
       - name: All
         type: table

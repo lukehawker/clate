@@ -81,6 +81,14 @@ pub fn database_entry(items: &[Item], database: &str, source: StarterSource) -> 
         }
     }
 
+    let select = fields.iter().find_map(|(name, guess)| match guess {
+        Guess::Select(options) => Some((*name, options.as_slice())),
+        _ => None,
+    });
+    for line in when_done_lines(select) {
+        out.push_str(&format!("  {line}\n"));
+    }
+
     out.push_str("  views:\n");
     out.push_str("    - name: All\n");
     out.push_str("      type: table\n");
@@ -128,4 +136,34 @@ fn guess(items: &[Item], key: &str) -> Guess {
     } else {
         Guess::Text
     }
+}
+
+/// `when_done` and `when_undone`, commented out, to show they're there. For
+/// a select field (`select`, with its options) that has a done option, they
+/// use it, and the option for not done; otherwise `status: done`.
+pub(crate) fn when_done_lines(select: Option<(&str, &[String])>) -> [String; 3] {
+    let is = |option: &str, words: &[&str]| words.iter().any(|w| option.eq_ignore_ascii_case(w));
+    let found = select.and_then(|(field, options)| {
+        let done = options
+            .iter()
+            .find(|o| is(o, &["done", "complete", "completed", "finished"]))?;
+        let undone = options
+            .iter()
+            .find(|o| is(o, &["todo", "to do", "open", "not started"]))
+            .or_else(|| options.iter().find(|o| *o != done))?;
+        Some((field, done.as_str(), undone.as_str()))
+    });
+    let (field, done, undone) = found.unwrap_or(("status", "done", "todo"));
+    let field = yaml::key(field);
+    [
+        "# Remove the # to set fields when you tick or untick an item (space):".to_string(),
+        format!(
+            "# when_done: {{ {field}: {}, completed: today }}",
+            yaml::text(done)
+        ),
+        format!(
+            "# when_undone: {{ {field}: {}, completed: \"\" }}",
+            yaml::text(undone)
+        ),
+    ]
 }

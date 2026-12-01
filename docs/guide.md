@@ -305,7 +305,8 @@ done, set the database's [`when_done`](config.md#ticking-items):
 
 Ticking then gives `- [x] Call Sam status:: done completed:: 2026-11-30`,
 and the status bar says what changed. One `u` undoes the tick and the
-fields together.
+fields together. Databases clate adds to your config have these two lines
+already, commented out: press `,` and take out the `#`.
 
 **The `section` column** opens a list of the file's headings, indented by
 level, with the item's own heading marked:
