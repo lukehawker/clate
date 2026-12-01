@@ -296,6 +296,67 @@ fn toggle_done_adds_checkbox() {
     assert_eq!(doc.to_text(), "- [x] a status:: x\n1. [x] b\n");
 }
 
+// ---- set_done ------------------------------------------------------------
+
+fn attrs(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
+    pairs
+        .iter()
+        .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
+        .collect()
+}
+
+#[test]
+fn set_done_ticks_and_sets_attributes() {
+    let mut doc = parse("- [ ] a status:: doing\n- b\n");
+    doc.set_done(
+        0,
+        true,
+        &attrs(&[("status", "done"), ("completed", "2026-11-30")]),
+    )
+    .unwrap();
+    doc.set_done(1, true, &attrs(&[("status", "done")]))
+        .unwrap();
+    assert_eq!(
+        doc.to_text(),
+        "- [x] a status:: done completed:: 2026-11-30\n- [x] b status:: done\n"
+    );
+}
+
+#[test]
+fn set_done_false_unticks_and_removes_empty_values() {
+    let mut doc = parse("- [x] a status:: done completed:: 2026-11-30\n- [x] b\n");
+    doc.set_done(0, false, &attrs(&[("status", "todo"), ("completed", "")]))
+        .unwrap();
+    doc.set_done(1, false, &attrs(&[("completed", "")]))
+        .unwrap();
+    assert_eq!(doc.to_text(), "- [ ] a status:: todo\n- [ ] b\n");
+}
+
+#[test]
+fn set_done_without_attributes_is_toggle_done() {
+    let mut doc = parse("- a\n- [x] b\n");
+    doc.set_done(0, true, &[]).unwrap();
+    doc.set_done(1, false, &[]).unwrap();
+    assert_eq!(doc.to_text(), "- [x] a\n- [ ] b\n");
+}
+
+#[test]
+fn set_done_changes_nothing_if_a_value_cant_be_written() {
+    let text = "- [ ] a status:: doing\n";
+    let mut doc = parse(text);
+    let error = doc
+        .set_done(0, true, &attrs(&[("status", "done"), ("bad key", "x")]))
+        .unwrap_err();
+    assert!(matches!(error, EditError::InvalidKey { .. }), "{error:?}");
+    assert_eq!(doc.to_text(), text);
+    let error = doc
+        .set_done(0, true, &attrs(&[("status", "two\nlines")]))
+        .unwrap_err();
+    assert!(matches!(error, EditError::Multiline), "{error:?}");
+    assert_eq!(doc.to_text(), text);
+    assert_eq!(doc.items[0].checkbox, Some(false));
+}
+
 // ---- add_item ------------------------------------------------------------
 
 fn new_item(title: &str) -> NewItem {

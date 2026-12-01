@@ -162,6 +162,8 @@ defaults:
     new_items:             # items added with `n`
       checkbox: like_above # like_above (if the item above has one), always or never
       without_selection: top # where it goes with no row selected: top or bottom
+    when_done: {}          # fields to set when you tick an item: { status: done, completed: today }
+    when_undone: {}        # and when you untick it: { status: todo, completed: "" } ("" removes it)
   field:                   # every field
     type: auto             # a field without a type gets one guessed from its values
     hidden: false

@@ -1083,3 +1083,81 @@ fn starter_config_quotes_awkward_values() {
     let options: Vec<&str> = s.options.iter().map(|o| o.value.as_str()).collect();
     assert_eq!(options, vec!["yes", "\"q\"", "12", "#x"]);
 }
+
+// ---- when_done and when_undone ---------------------------------------------
+
+#[test]
+fn when_done_and_when_undone_are_read() {
+    let loaded = load_project(
+        "databases:\n  tasks:\n    source: t.md\n    when_done: { status: done, completed: today }\n    when_undone: { status: todo, completed: \"\" }\n",
+    )
+    .unwrap();
+    let db = &loaded.config.databases["tasks"];
+    let pairs = |map: &indexmap::IndexMap<String, String>| -> Vec<(String, String)> {
+        map.iter().map(|(k, v)| (k.clone(), v.clone())).collect()
+    };
+    assert_eq!(
+        pairs(&db.when_done),
+        [
+            ("status".to_string(), "done".to_string()),
+            ("completed".to_string(), "today".to_string())
+        ]
+    );
+    assert_eq!(
+        pairs(&db.when_undone),
+        [
+            ("status".to_string(), "todo".to_string()),
+            ("completed".to_string(), String::new())
+        ]
+    );
+}
+
+#[test]
+fn when_done_can_be_set_for_every_database() {
+    let loaded = load_project(
+        "defaults:\n  database:\n    when_done: { status: done }\ndatabases:\n  a:\n    source: a.md\n  b:\n    source: b.md\n    when_done: { completed: today }\n",
+    )
+    .unwrap();
+    let keys = |name: &str| -> Vec<String> {
+        loaded.config.databases[name]
+            .when_done
+            .keys()
+            .cloned()
+            .collect()
+    };
+    assert_eq!(keys("a"), ["status"]);
+    assert_eq!(keys("b"), ["completed", "status"]);
+}
+
+#[test]
+fn when_done_mistakes_point_to_the_value() {
+    for (yaml, setting, says) in [
+        (
+            "when_done: { done: true }",
+            "databases.tasks.when_done.done",
+            "built-in",
+        ),
+        (
+            "when_undone: { \"two words\": x }",
+            "databases.tasks.when_undone.two words",
+            "can't be a field name",
+        ),
+        (
+            "fields: { status: { type: select, strict: true, options: [todo, done] } }\n    when_done: { status: finished }",
+            "databases.tasks.when_done.status",
+            "isn't one of the options",
+        ),
+        (
+            "fields: { due: { type: date } }\n    when_done: { due: soon }",
+            "databases.tasks.when_done.due",
+            "isn't a date",
+        ),
+    ] {
+        let error = load_project(&format!(
+            "databases:\n  tasks:\n    source: t.md\n    {yaml}\n"
+        ))
+        .unwrap_err();
+        assert_eq!(error.setting(), Some(setting), "{yaml}");
+        assert!(error.to_string().contains(says), "{yaml}: {error}");
+    }
+}

@@ -267,6 +267,30 @@ impl Document {
         Ok(done)
     }
 
+    /// Tick or untick an item, adding a checkbox if it has none, and set
+    /// attributes with it, as one edit: all of it is written, or none of it.
+    /// An empty value removes the attribute, if the item has it.
+    pub fn set_done(
+        &mut self,
+        index: usize,
+        done: bool,
+        attrs: &[(String, String)],
+    ) -> Result<(), EditError> {
+        let mut doc = self.clone();
+        if doc.item(index)?.is_done() != done {
+            doc.toggle_done(index)?;
+        }
+        for (key, value) in attrs {
+            if !value.trim().is_empty() {
+                doc.set_attr(index, key, value)?;
+            } else if doc.item(index)?.attrs.iter().any(|a| &a.key == key) {
+                doc.remove_attr(index, key)?;
+            }
+        }
+        *self = doc;
+        Ok(())
+    }
+
     /// Add a new item. Its bullet and indent are copied from the item it goes
     /// after (numbered bullets count up), or `-` with no indent if there is no
     /// item to copy. Returns the new item's index, or `None` if it isn't a row

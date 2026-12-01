@@ -114,7 +114,7 @@ start screen asks for a file or glob and a name, and adds it to
 | `V` | Save the view, with your filter, sort and columns, as a new one |
 | Enter | Edit the selected cell |
 | `tab`, while editing | Fill in a value the field already uses |
-| `space` | Check off |
+| `space` | Check off, and set fields like `status:: done` if you've asked for it |
 | `n` / `a` / `d` | Add an item, add a field, delete |
 | `H` / `L` | Move a card to the next column, on a board |
 | `/` | Filter: `status: todo, due: {before: +7d}` |

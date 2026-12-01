@@ -294,7 +294,18 @@ turns the selected value on or off, and Enter saves them all. "Other…" adds
 a value that isn't in the list.
 
 **The `done` column** is checked or unchecked by Enter. `space` does the
-same from any column.
+same from any column. An item without a checkbox gets one. To set fields
+when you tick an item as well, like `status:: done` and the date it was
+done, set the database's [`when_done`](config.md#ticking-items):
+
+```yaml
+    when_done:   { status: done, completed: today }
+    when_undone: { status: todo, completed: "" }
+```
+
+Ticking then gives `- [x] Call Sam status:: done completed:: 2026-11-30`,
+and the status bar says what changed. One `u` undoes the tick and the
+fields together.
 
 **The `section` column** opens a list of the file's headings, indented by
 level, with the item's own heading marked:

@@ -18,7 +18,7 @@ use crate::dates::{DATE_HELP, DateExpr};
 use crate::discover::Glob;
 use crate::fields::Fields;
 use crate::parser::is_valid_key;
-use crate::query::check_filter;
+use crate::query::{check_filter, values_to_write};
 
 /// What to load.
 #[derive(Clone, Debug, Default)]
@@ -616,6 +616,31 @@ fn check(
                     at.extend(problem.path);
                     return Err(fail(at, problem.message, problem.help));
                 }
+            }
+        }
+    }
+
+    // What ticking an item writes, checked against the fields the config
+    // sets up. Every database starts from `defaults.database`, so its
+    // values are checked too, as a file with no database of its own has
+    // them.
+    let today = crate::dates::today();
+    let (_, plain) = config.database_for_file(Path::new(""));
+    let checks = config
+        .databases
+        .iter()
+        .map(|(name, db)| (vec!["databases", name.as_str()], db))
+        .chain(std::iter::once((vec!["defaults", "database"], &plain)));
+    for (at, db) in checks {
+        let declared = Fields::resolve(&config, db, &[]);
+        for (key, values) in [
+            ("when_done", &db.when_done),
+            ("when_undone", &db.when_undone),
+        ] {
+            if let Err(problem) = values_to_write(&declared, db, values, today) {
+                let mut path: Vec<&str> = at.clone();
+                path.extend([key, problem.field.as_str()]);
+                return Err(fail(key_path(&path), problem.message, problem.help));
             }
         }
     }
