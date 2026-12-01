@@ -4,6 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use clate_core::config::edit::{ViewEntry, add_database, add_view, file_database};
+use clate_core::config::init::NEW_CONFIG;
 use clate_core::config::{Filter, LayerKind, PROJECT_CONFIG_NAME, ViewConfig};
 use clate_core::writer::save_text;
 
@@ -147,7 +148,7 @@ impl App {
                 let old = if file.exists {
                     read_markdown(&file.path).map_err(|e| problem(e.to_string()))?
                 } else {
-                    "version: 1\n".to_string()
+                    NEW_CONFIG.to_string()
                 };
                 let text = add_database(&old, &database).map_err(problem)?;
                 let message = if file.exists {

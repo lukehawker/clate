@@ -6,7 +6,7 @@
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
-use clate_core::config::init::{StarterSource, database_entry};
+use clate_core::config::init::{NEW_CONFIG, StarterSource, database_entry};
 use clate_core::config::{
     self, Config, Home as Settings, LayerKind, LoadOptions, PROJECT_CONFIG_NAME, Source,
     SourceFiles, Syntax,
@@ -1012,14 +1012,6 @@ fn add_databases(
         });
     }
 }
-
-/// A new config, for `edit_config` and adding a database where there's none.
-const NEW_CONFIG: &str = "\
-# clate config. Every setting is optional: anything left out uses the
-# built-in default. `clate config check` shows every setting with its value.
-
-version: 1
-";
 
 /// Where a broken config's mistake is, or the start of its file.
 fn bad_config_location(path: &Option<PathBuf>, report: &Report) -> Option<(PathBuf, usize)> {

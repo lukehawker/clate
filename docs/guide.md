@@ -32,7 +32,8 @@ clate --db admin               # open a database by name
 clate looks for `clate.yaml` in the file's folder and the folders above
 it. Without one, you get a single table showing every field. Run `clate
 config init notes.md`, or press `,` in the app, to get a starter config
-with fields guessed from the file (see
+with fields guessed from the file, and the settings you're most likely to
+want written in, commented out (see
 [Editing the file or the config yourself](#editing-the-file-or-the-config-yourself)).
 See [Config reference](config.md) for everything it can set.
 

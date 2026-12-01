@@ -16,15 +16,15 @@ enum Guess {
     Select(Vec<String>),
 }
 
-/// Write a starter `clate.yaml` for a Markdown file. `source` is the file's
-/// path relative to where the config will be.
+/// The start of every config clate makes: what a config is, then the
+/// settings people most often want, commented out, then `version: 1`.
+pub const NEW_CONFIG: &str = include_str!("new_config.yaml");
+
+/// Write a starter `clate.yaml` for a Markdown file: [`NEW_CONFIG`], with a
+/// database for the file. `source` is the file's path relative to where the
+/// config will be.
 pub fn starter_config(doc: &Document, source: &str, database: &str) -> String {
-    let mut out = String::new();
-    out.push_str("# clate config, made by `clate config init`.\n");
-    out.push_str("# Every setting is optional: anything left out uses the built-in default.\n");
-    out.push_str("# `clate config check` shows every setting with its value.\n\n");
-    out.push_str("version: 1\n\n");
-    out.push_str("databases:\n");
+    let mut out = format!("{NEW_CONFIG}\ndatabases:\n");
     for line in database_entry(&doc.items, database, StarterSource::File(source)).lines() {
         out.push_str(&format!("  {line}\n"));
     }

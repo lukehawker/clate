@@ -107,6 +107,26 @@ file, with a field for every attribute in it. Attributes whose values
 repeat become `select` fields, and if there's one, you also get a board
 view grouped by it. `--force` replaces an existing `clate.yaml`.
 
+Every `clate.yaml` that clate makes, with `config init`, `,`, New database
+or `V`, starts with the settings people most often want, commented out:
+the theme, autosave, keys, column widths, `when_done`, and an example
+database with fields and views. To use one, take out the `# ` in front of
+its lines, keeping the indent:
+
+```yaml
+# theme: nord                 # clate, terminal, tokyo-night, gruvbox or nord
+# editor:
+#   autosave: false           # save with ctrl+s, not after every edit
+...
+# A database, with the settings you're most likely to want:
+# databases:
+#   tasks:
+#     source: tasks.md        # or { glob: "notes/**/*.md", exclude: old.md }
+#     fields:
+#       title: { label: Task, width: 60 }   # a column's name and width
+...
+```
+
 ---
 
 ## Top-level settings

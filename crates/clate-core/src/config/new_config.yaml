@@ -1,0 +1,44 @@
+# This is a clate config. Every setting is optional: anything left out uses
+# the built-in default. To use one of the examples below, take out the `# `
+# in front of its lines, keeping the indent. `clate config check` shows
+# every setting with its value, and docs/config.md describes them all.
+
+# theme: nord                 # clate, terminal, tokyo-night, gruvbox or nord
+# editor:
+#   autosave: false           # save with ctrl+s, not after every edit
+#   confirm_delete: false     # delete items without asking
+# keys:                       # change any key; ? in the app lists them
+#   toggle_done: [space, x]
+
+# defaults:                   # settings for every database, field and view
+#   date: { format: "%d %b" } # how dates are shown, like 05 Dec
+#   table: { max_column_width: 60 }   # the widest a table column gets
+#   board: { column_width: 30 }       # how wide a board's columns are
+#   database:
+#     new_items: { checkbox: always } # new items get [ ]
+#     when_done: { status: done, completed: today }   # when you tick an item
+#     when_undone: { status: todo, completed: "" }    # and untick it
+
+# A database, with the settings you're most likely to want:
+# databases:
+#   tasks:
+#     source: tasks.md        # or { glob: "notes/**/*.md", exclude: old.md }
+#     fields:
+#       title: { label: Task, width: 60 }   # a column's name and width
+#       status:
+#         type: select        # text, number, date, bool, select or multi
+#         options: [todo, doing, done]      # in order, for sorting and boards
+#         default: todo       # new items get it
+#       due: { type: date }
+#       notes: { hidden: true }             # not shown until you pick it with c
+#     views:
+#       - name: Open
+#         columns: [title, status, due]
+#         sort: [due, -status]              # - sorts the other way
+#         filter: { status: { not: done }, due: { before: +14d } }
+#       - name: Board
+#         type: board
+#         group_by: status
+#         card: [due]
+
+version: 1

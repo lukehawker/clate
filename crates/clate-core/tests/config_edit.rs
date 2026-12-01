@@ -654,3 +654,68 @@ fn a_database_for_a_file_with_its_views() {
     .unwrap();
     assert_eq!(loaded.config.databases["my notes"].views.len(), 2);
 }
+
+// ---- a new config ----------------------------------------------------------
+
+/// A config with its commented-out examples turned on: `# ` taken out of
+/// every line that's a setting, not a sentence.
+fn uncommented(text: &str) -> String {
+    text.lines()
+        .map(|line| match line.strip_prefix("# ") {
+            Some(rest) if rest.starts_with(' ') || is_setting(rest) => rest,
+            _ => line,
+        })
+        .map(|line| format!("{line}\n"))
+        .collect()
+}
+
+/// Whether a line starts with a setting's name and a `:`.
+fn is_setting(line: &str) -> bool {
+    line.split_once(':').is_some_and(|(key, _)| {
+        !key.is_empty() && key.chars().all(|c| c.is_ascii_lowercase() || c == '_')
+    })
+}
+
+#[test]
+fn a_new_configs_examples_all_load() {
+    let text = config::init::NEW_CONFIG;
+    let on = uncommented(text);
+    assert!(on.contains("\ntheme: nord"), "{on}");
+    assert!(on.contains("\ndatabases:\n  tasks:\n"), "{on}");
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("clate.yaml");
+    std::fs::write(&path, &on).unwrap();
+    let loaded = config::load(&LoadOptions {
+        config: Some(path),
+        cwd: dir.path().to_path_buf(),
+        ..LoadOptions::default()
+    })
+    .unwrap();
+    assert_eq!(loaded.config.theme, "nord");
+    assert!(!loaded.config.editor.autosave);
+    let db = &loaded.config.databases["tasks"];
+    assert_eq!(db.views.len(), 2);
+    assert_eq!(db.when_done["status"], "done");
+
+    // As it is, it's only `version: 1`.
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("clate.yaml");
+    std::fs::write(&path, text).unwrap();
+    let loaded = config::load(&LoadOptions {
+        config: Some(path),
+        cwd: dir.path().to_path_buf(),
+        ..LoadOptions::default()
+    })
+    .unwrap();
+    assert!(loaded.config.databases.is_empty());
+}
+
+#[test]
+fn a_database_goes_below_a_new_configs_examples() {
+    let text = add_database(config::init::NEW_CONFIG, ENTRY).unwrap();
+    assert!(
+        text.ends_with("version: 1\n\ndatabases:\n  tasks:\n    source: t.md\n"),
+        "{text}"
+    );
+    assert!(text.starts_with(config::init::NEW_CONFIG));
+}
