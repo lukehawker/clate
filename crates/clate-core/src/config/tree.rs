@@ -42,6 +42,11 @@ impl Sources {
     pub fn get(&self, id: SourceId) -> Option<&SourceFile> {
         self.files.get(id.0)
     }
+
+    /// Every source, in the order they were added.
+    pub fn iter(&self) -> impl Iterator<Item = &SourceFile> {
+        self.files.iter()
+    }
 }
 
 /// Where a value is: a byte range in a source.

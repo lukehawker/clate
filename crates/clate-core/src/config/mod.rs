@@ -18,6 +18,7 @@ mod schema;
 mod style;
 pub mod tree;
 mod values;
+mod yaml;
 
 use std::path::{Path, PathBuf};
 
@@ -222,6 +223,9 @@ pub struct Keys {
     pub prev_view: KeyList,
     /// Pick a view from a list.
     pub pick_view: KeyList,
+    /// Save the view, with the filter, sort and columns set in the app, as
+    /// a new view in the config.
+    pub save_view: KeyList,
     pub undo: KeyList,
     pub redo: KeyList,
     /// Save the file (when `editor.autosave` is off).

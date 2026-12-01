@@ -15,5 +15,5 @@ clate::config::invalid
         `last_row`, `page_up`, `page_down`, `edit`, `toggle_done`, `new_item`, `delete_item`,
         `add_field`, `sort`, `filter`, `columns`, `expand`, `move_card_left`, `move_card_right`,
         `back`, `open_file`, `edit_config`, `new_database`, `next_view`, `prev_view`, `pick_view`,
-        `undo`, `redo`, `save`, `confirm`, `cancel`, `complete`, `help`, `quit`. Did you mean
-        `quit`?
+        `save_view`, `undo`, `redo`, `save`, `confirm`, `cancel`, `complete`, `help`, `quit`. Did
+        you mean `quit`?

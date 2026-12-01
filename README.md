@@ -111,6 +111,7 @@ start screen asks for a file or glob and a name, and adds it to
 |---|---|
 | arrows, or `h` `j` `k` `l` | Move |
 | `tab` / `shift+tab`, `v` | Next or previous view, or choose one |
+| `V` | Save the view, with your filter, sort and columns, as a new one |
 | Enter | Edit the selected cell |
 | `tab`, while editing | Fill in a value the field already uses |
 | `space` | Check off |

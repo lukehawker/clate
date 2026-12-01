@@ -135,6 +135,7 @@ pub fn app_help(app: &App) -> Vec<HelpSection> {
     if !board {
         views.push((Expand, "show a cell in full"));
     }
+    views.push((SaveView, "save as a new view"));
     vec![
         HelpSection {
             heading: "Moving around",

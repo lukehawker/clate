@@ -391,7 +391,10 @@ that fit, and can't be typed in the app.
 
 ## Views
 
-A database has one or more views, shown as tabs. Every view has:
+A database has one or more views, shown as tabs. You can also make one in
+the app: set a filter, sort and columns, then press `V` to save them as a
+new view here (see [Saving a view](guide.md#saving-a-view)). Every view
+has:
 
 | Setting | Default | What it is |
 |---|---|---|
@@ -584,6 +587,7 @@ differently: `help: "?"`, `edit_config: ","`.
 | `next_view` | `tab` | Next view. |
 | `prev_view` | `shift+tab` | Previous view. |
 | `pick_view` | `v` | Choose a view from a list. |
+| `save_view` | `V` | Save the view, with the filter, sort and columns you set in the app, as a new view in the config file the database is in. See [Saving a view](guide.md#saving-a-view). |
 | `undo` | `u` | Undo the last edit. |
 | `redo` | `ctrl+r` | Redo what was undone. |
 | `save` | `ctrl+s` | Save, when `autosave` is off. |

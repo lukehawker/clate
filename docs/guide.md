@@ -155,7 +155,45 @@ list of them. Views are set up in the config: see [Views](config.md#views).
 
 Each view remembers its selected row, and the filter, sort and columns you
 choose in the app, while you switch between views. They're forgotten when
-you quit. To keep them, put them in the config.
+you quit, unless you save them as a view.
+
+### Saving a view
+
+`V` saves the view you're on as a new one, with the filter, sort and
+columns you've set: filter with `/`, sort with `s`, pick columns with `c`,
+then press `V` and type a name. As you type, the line above the bar says
+what the new view keeps, like “All” with the filter and sort you set.
+
+The new view is added to the database's `views:` in the config file the
+database is in, after the others, and the app shows it. The view you made
+it from goes back to its own filter, sort and columns. For example, after
+filtering “All” with `priority: high` and saving it as Urgent:
+
+```yaml
+    views:
+      - name: All
+      - name: Urgent
+        type: table
+        filter: { priority: high }
+```
+
+- The new view is the same type as the one you made it from: a board keeps
+  its `group_by`, and the fields you chose for its cards. Its own settings,
+  like `max_column_width`, are copied too.
+- If the view had a filter of its own, the new view has both: its own and
+  the one you typed.
+- A database that doesn't list its views gets a `views:` with the view it
+  had, `Table`, then the new one, so the tab you had stays.
+- A file opened with default settings gets a database in the folder's
+  `clate.yaml` first, made if there isn't one, with only its source and
+  views: its fields are still guessed.
+- The name must be new: each view in a database needs its own.
+- Comments and the rest of the config stay as they were. If the config is
+  laid out in a way the app can't add to, like `databases` written on one
+  line, it says so and you can add the view by hand: `,` opens the config.
+
+To change or delete a saved view, edit the config: `,` opens it at the
+database.
 
 ## Filtering
 
