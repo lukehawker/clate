@@ -164,6 +164,7 @@ defaults:
       without_selection: top # where it goes with no row selected: top or bottom
     when_done: {}          # fields to set when you tick an item: { status: done, completed: today }
     when_undone: {}        # and when you untick it: { status: todo, completed: "" } ("" removes it)
+    archive: null          # a heading to move ticked items under, and back out of when unticked: Archive
   field:                   # every field
     type: auto             # a field without a type gets one guessed from its values
     hidden: false

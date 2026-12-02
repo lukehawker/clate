@@ -634,6 +634,114 @@ fn an_edited_item_that_no_longer_matches_the_filter_is_hidden() {
     assert_eq!(p.selected(), "Plan trip", "the next row is selected");
 }
 
+// ---- archive ---------------------------------------------------------------
+
+const ARCHIVE: &str = "\
+databases:
+  db:
+    source: todo.md
+    when_done: { status: done }
+    when_undone: { status: todo }
+    archive: Archive
+";
+
+const SECTIONS: &str = "\
+# Todo
+
+## Website
+
+- [ ] Write FAQ status:: todo
+- [ ] Fix form status:: todo
+
+## Admin
+
+- [ ] Pay invoice status:: todo
+";
+
+#[test]
+fn ticking_moves_an_item_to_the_archive_and_unticking_moves_it_back() {
+    let mut p = Project::from(SECTIONS, ARCHIVE, &[]);
+    p.select("Write FAQ");
+    p.press(Action::ToggleDone);
+    assert_eq!(
+        p.file(),
+        "\
+# Todo
+
+## Website
+
+- [ ] Fix form status:: todo
+
+## Admin
+
+- [ ] Pay invoice status:: todo
+
+## Archive
+
+### Website
+
+- [x] Write FAQ status:: done
+"
+    );
+    assert_eq!(
+        p.message(),
+        "“Write FAQ” is done, and moved to Archive: status done."
+    );
+    assert_eq!(p.selected(), "Fix form", "the selection stays where it was");
+
+    p.select("Write FAQ");
+    p.press(Action::ToggleDone);
+    assert_eq!(
+        p.file(),
+        SECTIONS.replace(
+            "- [ ] Write FAQ status:: todo\n- [ ] Fix form status:: todo",
+            "- [ ] Fix form status:: todo\n- [ ] Write FAQ status:: todo"
+        ),
+        "it goes back below the items under its heading"
+    );
+    assert_eq!(
+        p.message(),
+        "“Write FAQ” isn't done, and moved back to Website: status todo."
+    );
+}
+
+#[test]
+fn one_undo_puts_back_the_tick_and_the_move() {
+    let mut p = Project::from(SECTIONS, ARCHIVE, &[]);
+    p.press(Action::ToggleDone);
+    assert_ne!(p.file(), SECTIONS);
+    p.press(Action::Undo);
+    assert_eq!(p.file(), SECTIONS);
+}
+
+#[test]
+fn without_an_archive_ticked_items_stay_put() {
+    let config = ARCHIVE.replace("    archive: Archive\n", "");
+    let mut p = Project::from(SECTIONS, &config, &[]);
+    p.press(Action::ToggleDone);
+    assert_eq!(
+        p.file(),
+        SECTIONS.replace(
+            "- [ ] Write FAQ status:: todo",
+            "- [x] Write FAQ status:: done"
+        )
+    );
+    assert_eq!(p.message(), "“Write FAQ” is done: status done.");
+}
+
+#[test]
+fn new_items_dont_go_in_the_archive() {
+    let config = format!(
+        "{ARCHIVE}    new_items: {{ without_selection: bottom }}\n    views: [{{ name: Open, filter: {{ done: false }} }}]\n"
+    );
+    let mut p = Project::from("# Todo\n\n## Archive\n\n- [x] a\n", &config, &[]);
+    assert!(p.app.rows.is_empty());
+    p.press(Action::NewItem);
+    p.type_text("b");
+    p.press(Action::Confirm);
+    assert_eq!(p.file(), "# Todo\n\n- [ ] b\n\n## Archive\n\n- [x] a\n");
+}
+
 // ---- suggestions -----------------------------------------------------------
 
 const PRIORITIES: &str = "- a p:: Med notes:: one\n- b p:: Low notes:: two\n- c p:: med\n- d\n";

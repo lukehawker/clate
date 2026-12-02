@@ -302,6 +302,8 @@ databases:
     # Remove the # to set fields when you tick or untick an item (space):
     # when_done: { status: done, completed: today }
     # when_undone: { status: todo, completed: \"\" }
+    # Remove the # to move ticked items under an Archive heading, and unticked ones back:
+    # archive: Archive
     views:
       - name: Table
         type: table
@@ -332,6 +334,8 @@ databases:
     # Remove the # to set fields when you tick or untick an item (space):
     # when_done: { status: done, completed: today }
     # when_undone: { status: todo, completed: \"\" }
+    # Remove the # to move ticked items under an Archive heading, and unticked ones back:
+    # archive: Archive
     views:
       - name: Table
         type: table

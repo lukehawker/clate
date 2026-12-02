@@ -580,6 +580,13 @@
             "type": "string"
           },
           "description": "Fields to set when an item is unticked, for every database."
+        },
+        "archive": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The heading ticked items move under, for every database."
         }
       },
       "description": "What every database starts with."
@@ -1426,6 +1433,13 @@
             "type": "string"
           },
           "description": "Fields to set when an item is unticked: `{ status: todo, completed:\n\"\" }`."
+        },
+        "archive": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A heading that ticked items move under, in a heading named after\ntheir own section, and that unticked items move back out of. `null`\nfor none."
         }
       },
       "description": "A database: the list items of a Markdown file, with its fields and views."

@@ -1162,6 +1162,60 @@ fn when_done_mistakes_point_to_the_value() {
     }
 }
 
+// ---- archive ---------------------------------------------------------------
+
+#[test]
+fn archive_is_off_unless_its_set() {
+    let loaded = load_project(
+        "databases:\n  tasks:\n    source: t.md\n    archive: Done\n  notes:\n    source: n.md\n",
+    )
+    .unwrap();
+    let databases = &loaded.config.databases;
+    assert_eq!(databases["tasks"].archive.as_deref(), Some("Done"));
+    assert_eq!(databases["notes"].archive, None);
+}
+
+#[test]
+fn archive_can_be_set_for_every_database() {
+    let loaded = load_project(
+        "defaults:\n  database:\n    archive: Archive\ndatabases:\n  a:\n    source: a.md\n  b:\n    source: b.md\n    archive: Old\n  c:\n    source: c.md\n    archive: null\n",
+    )
+    .unwrap();
+    let archive = |name: &str| loaded.config.databases[name].archive.clone();
+    assert_eq!(archive("a").as_deref(), Some("Archive"));
+    assert_eq!(archive("b").as_deref(), Some("Old"));
+    assert_eq!(archive("c"), None, "null turns it off");
+    let (_, file) = loaded
+        .config
+        .database_for_file(std::path::Path::new("other.md"));
+    assert_eq!(file.archive.as_deref(), Some("Archive"), "and for any file");
+}
+
+#[test]
+fn archive_mistakes_point_to_the_value() {
+    for (source, archive, says) in [
+        ("t.md", "\"\"", "needs some text"),
+        ("t.md", "\"Done #\"", "the heading `Done`"),
+        ("t.md", "\"two\\nlines\"", "line breaks"),
+        (
+            "{ file: t.md, section: Tasks }",
+            "Tasks",
+            "the database's own section",
+        ),
+    ] {
+        let error = load_project(&format!(
+            "databases:\n  tasks:\n    source: {source}\n    archive: {archive}\n"
+        ))
+        .unwrap_err();
+        assert_eq!(
+            error.setting(),
+            Some("databases.tasks.archive"),
+            "{archive}"
+        );
+        assert!(error.to_string().contains(says), "{archive}: {error}");
+    }
+}
+
 // ---- writing things more than one way, and YAML mistakes -----------------
 
 #[test]

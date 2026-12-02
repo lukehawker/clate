@@ -268,6 +268,8 @@ pub struct DatabaseDefaults {
     pub when_done: IndexMap<String, String>,
     /// Fields to set when an item is unticked, for every database.
     pub when_undone: IndexMap<String, String>,
+    /// The heading ticked items move under, for every database.
+    pub archive: Option<String>,
 }
 
 /// What every field starts with.
@@ -351,6 +353,10 @@ pub struct Database {
     /// Fields to set when an item is unticked: `{ status: todo, completed:
     /// "" }`.
     pub when_undone: IndexMap<String, String>,
+    /// A heading that ticked items move under, in a heading named after
+    /// their own section, and that unticked items move back out of. `null`
+    /// for none.
+    pub archive: Option<String>,
 }
 
 /// How items added with `new_item` are written.
@@ -837,6 +843,7 @@ impl Config {
                 new_items: self.defaults.database.new_items.clone(),
                 when_done: self.defaults.database.when_done.clone(),
                 when_undone: self.defaults.database.when_undone.clone(),
+                archive: self.defaults.database.archive.clone(),
             },
         )
     }
