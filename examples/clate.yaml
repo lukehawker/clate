@@ -63,6 +63,11 @@ databases:
       checkbox: like_above # or always, or never
       without_selection: top # with no row selected: top or bottom
 
+    when_done:             # when you tick an item (space), also set these
+      status: done
+    when_undone:           # and when you untick it ("" removes a field)
+      status: todo
+
     views:
       - name: All
         type: table

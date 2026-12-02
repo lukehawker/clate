@@ -219,6 +219,7 @@ databases:
 | `fields` | Settings for fields, by attribute name. See [Fields](#fields). Attributes that aren't listed still show up, with a guessed type. |
 | `views` | The database's views. See [Views](#views). If you leave this out, you get `defaults.database.views`: one table called `Table`. |
 | `new_items` | How items added with `n` are written. See [New items](#new-items). |
+| `when_done`, `when_undone` | Fields to set when you tick or untick an item. See [Ticking items](#ticking-items). |
 
 `source` as a map:
 
@@ -246,6 +247,59 @@ databases:
 To set it for every database, put it in
 [`defaults.database`](#defaults): `defaults: { database: { new_items: {
 checkbox: always } } }`.
+
+### Ticking items
+
+`space` ticks an item's checkbox. `when_done` sets fields as well when you
+tick it, and `when_undone` when you untick it:
+
+```yaml
+databases:
+  tasks:
+    source: todo.md
+    when_done:   { status: done, completed: today }
+    when_undone: { status: todo, completed: "" }   # "" removes it
+```
+
+Ticking `- [ ] Call Sam status:: doing` then gives `- [x] Call Sam
+status:: done completed:: 2026-11-30`, and unticking it gives `- [ ] Call
+Sam status:: todo`. The tick and the fields are one edit, so one undo puts
+them all back.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `when_done` | `{}` | Fields to set when an item is ticked, by name. |
+| `when_undone` | `{}` | Fields to set when an item is unticked. Without it, the fields `when_done` set stay as they are. |
+
+- A field the item doesn't have is added at the end of its line, and an
+  empty value (`""`) removes the field if the item has it.
+- Values are written the way the field writes them: an option of a
+  `select` field as it's written in `options`. A value a field can't take,
+  like one that isn't an option of a `strict` field, is an error when the
+  config loads.
+- A date relative to today, like `today` or `-1d` (see [Dates](#dates)), is
+  written as the date for a `date` field, and for a field without a `type`,
+  so `completed: today` works before any item has a `completed`. A field
+  set to `type: text` gets the word `today`.
+- It happens however the item is ticked: with `space`, by editing the
+  `done` cell, or by moving its card on a board grouped by `done`. Changing
+  `status` to `done` some other way doesn't tick the item.
+- `title`, `done`, `section` and `file` can't be set this way.
+
+To set it for every database, put it in
+[`defaults.database`](#defaults). A database's own `when_done` adds to it,
+field by field.
+
+Databases that clate writes for you (with `clate config init`, New
+database, `,` on a file without one, and `V`) have both lines commented
+out, ready to turn on by taking out the `#`. If the file has a select field
+with a `done` option, they use it:
+
+```yaml
+    # Remove the # to set fields when you tick or untick an item (space):
+    # when_done: { status: done, completed: today }
+    # when_undone: { status: todo, completed: "" }
+```
 
 ### Several files
 
@@ -570,7 +624,7 @@ differently: `help: "?"`, `edit_config: ","`.
 | `page_up` | `pageup`, `ctrl+u` | Up a screen. |
 | `page_down` | `pagedown`, `ctrl+d` | Down a screen. |
 | `edit` | `enter` | Edit the selected cell. On a board, choose a field of the card to edit. |
-| `toggle_done` | `space` | Check or uncheck the item. In a list of `multi` values, turn the selected value on or off. |
+| `toggle_done` | `space` | Check or uncheck the item, and set the fields in [`when_done` or `when_undone`](#ticking-items). In a list of `multi` values, turn the selected value on or off. |
 | `new_item` | `n` | Add an item below the selected one. |
 | `delete_item` | `d` | Delete the selected item. |
 | `add_field` | `a` | Add a field to the selected item. |
@@ -709,7 +763,7 @@ defaults:
 
 | Setting | What it holds | Built-in value |
 |---|---|---|
-| `database` | `fields`, `views` and `new_items` for every database | no fields, `views: [{ name: Table, type: table }]`, and `new_items: { checkbox: like_above, without_selection: top }` |
+| `database` | `fields`, `views`, `new_items`, `when_done` and `when_undone` for every database | no fields, `views: [{ name: Table, type: table }]`, `new_items: { checkbox: like_above, without_selection: top }`, and no `when_done` or `when_undone` |
 | `field` | settings for every field | `type: auto`, `hidden: false` |
 | `date` | settings for date fields | `format: "%Y-%m-%d"` |
 | `select` | settings for select fields | `options: []`, `strict: false` |

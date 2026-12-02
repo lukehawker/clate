@@ -264,6 +264,10 @@ pub struct DatabaseDefaults {
     /// The views of a database that doesn't list its own.
     pub views: Vec<ViewConfig>,
     pub new_items: NewItems,
+    /// Fields to set when an item is ticked, for every database.
+    pub when_done: IndexMap<String, String>,
+    /// Fields to set when an item is unticked, for every database.
+    pub when_undone: IndexMap<String, String>,
 }
 
 /// What every field starts with.
@@ -339,6 +343,14 @@ pub struct Database {
     pub fields: IndexMap<String, FieldConfig>,
     pub views: Vec<ViewConfig>,
     pub new_items: NewItems,
+    /// Fields to set when an item is ticked with `toggle_done`, by name:
+    /// `{ status: done, completed: today }`. A date like `today` is written
+    /// as the date, for a date field or a field without a type. An empty
+    /// value removes the field.
+    pub when_done: IndexMap<String, String>,
+    /// Fields to set when an item is unticked: `{ status: todo, completed:
+    /// "" }`.
+    pub when_undone: IndexMap<String, String>,
 }
 
 /// How items added with `new_item` are written.
@@ -823,6 +835,8 @@ impl Config {
                 fields: self.defaults.database.fields.clone(),
                 views: self.defaults.database.views.clone(),
                 new_items: self.defaults.database.new_items.clone(),
+                when_done: self.defaults.database.when_done.clone(),
+                when_undone: self.defaults.database.when_undone.clone(),
             },
         )
     }

@@ -546,6 +546,73 @@ fn toggling_done_writes_the_checkbox() {
     assert_eq!(p.file(), expected);
 }
 
+const WHEN_DONE: &str = "\
+databases:
+  db:
+    source: todo.md
+    when_done: { status: done, completed: today }
+    when_undone: { status: todo, completed: \"\" }
+";
+
+#[test]
+fn ticking_sets_the_fields_when_done_asks_for() {
+    let mut p = Project::from("- [ ] a status:: doing\n- b\n", WHEN_DONE, &[]);
+    p.select("a");
+    p.press(Action::ToggleDone);
+    assert_eq!(
+        p.file(),
+        "- [x] a status:: done completed:: 2026-11-28\n- b\n"
+    );
+    assert_eq!(
+        p.message(),
+        "“a” is done: status done, completed 2026-11-28."
+    );
+
+    p.press(Action::ToggleDone);
+    assert_eq!(p.file(), "- [ ] a status:: todo\n- b\n");
+    assert_eq!(p.message(), "“a” isn't done: status todo, no completed.");
+
+    // An item without a checkbox or the fields gets them.
+    p.select("b");
+    p.press(Action::ToggleDone);
+    assert_eq!(
+        p.file(),
+        "- [ ] a status:: todo\n- [x] b status:: done completed:: 2026-11-28\n"
+    );
+}
+
+#[test]
+fn one_undo_puts_back_the_tick_and_the_fields() {
+    let text = "- [ ] a status:: doing\n";
+    let mut p = Project::from(text, WHEN_DONE, &[]);
+    p.press(Action::ToggleDone);
+    assert_ne!(p.file(), text);
+    p.press(Action::Undo);
+    assert_eq!(p.file(), text);
+}
+
+#[test]
+fn moving_a_card_to_done_sets_the_fields_too() {
+    let config =
+        format!("{WHEN_DONE}    views: [{{ name: Board, type: board, group_by: done }}]\n");
+    // A column for each value there is: not done, then done.
+    let mut p = Project::from("- [ ] a status:: doing\n- [x] b\n", &config, &[]);
+    p.press(Action::MoveCardRight);
+    assert_eq!(
+        p.file(),
+        "- [x] a status:: done completed:: 2026-11-28\n- [x] b\n"
+    );
+}
+
+#[test]
+fn when_undone_left_out_leaves_the_fields() {
+    let config = "databases:\n  db:\n    source: todo.md\n    when_done: { status: done }\n";
+    let mut p = Project::from("- [x] a status:: done\n", config, &[]);
+    p.press(Action::ToggleDone);
+    assert_eq!(p.file(), "- [ ] a status:: done\n");
+    assert_eq!(p.message(), "“a” isn't done.");
+}
+
 #[test]
 fn an_edited_item_that_no_longer_matches_the_filter_is_hidden() {
     let mut p = Project::new();

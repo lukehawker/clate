@@ -566,6 +566,20 @@
         },
         "new_items": {
           "$ref": "#/$defs/NewItems"
+        },
+        "when_done": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Fields to set when an item is ticked, for every database."
+        },
+        "when_undone": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Fields to set when an item is unticked, for every database."
         }
       },
       "description": "What every database starts with."
@@ -1398,6 +1412,20 @@
         },
         "new_items": {
           "$ref": "#/$defs/NewItems"
+        },
+        "when_done": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Fields to set when an item is ticked with `toggle_done`, by name:\n`{ status: done, completed: today }`. A date like `today` is written\nas the date, for a date field or a field without a type. An empty\nvalue removes the field."
+        },
+        "when_undone": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Fields to set when an item is unticked: `{ status: todo, completed:\n\"\" }`."
         }
       },
       "description": "A database: the list items of a Markdown file, with its fields and views."

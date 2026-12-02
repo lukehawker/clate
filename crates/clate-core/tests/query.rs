@@ -1155,3 +1155,112 @@ fn a_file_database_has_no_file_field() {
         Some(Value::Text("report.pdf".to_string()))
     );
 }
+
+// ---- what ticking an item writes (when_done, when_undone) ---------------
+
+/// What `values` would write, for a database with these field settings and
+/// items.
+fn written(fields_yaml: &str, items: &str, values: &[(&str, &str)]) -> Result<Vec<String>, String> {
+    let loaded = config::load(&LoadOptions {
+        sets: vec![format!(
+            "databases.db={{source: notes.md, fields: {fields_yaml}}}"
+        )],
+        ..LoadOptions::default()
+    })
+    .unwrap();
+    let db = &loaded.config.databases["db"];
+    let doc = Document::parse(items, &loaded.config.syntax);
+    let fields = Fields::resolve(&loaded.config, db, &doc.items);
+    let values: indexmap::IndexMap<String, String> = values
+        .iter()
+        .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
+        .collect();
+    query::values_to_write(&fields, db, &values, TODAY)
+        .map(|pairs| pairs.iter().map(|(k, v)| format!("{k}={v}")).collect())
+        .map_err(|p| format!("{}: {}", p.field, p.message))
+}
+
+#[test]
+fn dates_like_today_are_written_as_dates() {
+    assert_eq!(
+        written("{}", "- a\n", &[("status", "done"), ("completed", "today")]),
+        Ok(vec![
+            "status=done".to_string(),
+            "completed=2026-11-28".to_string()
+        ]),
+        "a field that isn't anywhere yet"
+    );
+    assert_eq!(
+        written("{due: {type: date}}", "- a\n", &[("due", "+3d")]),
+        Ok(vec!["due=2026-12-01".to_string()])
+    );
+    assert_eq!(
+        written(
+            "{}",
+            "- a finished:: 2026-11-01\n",
+            &[("finished", "tomorrow")]
+        ),
+        Ok(vec!["finished=2026-11-29".to_string()]),
+        "a field guessed to be a date"
+    );
+    assert_eq!(
+        written("{}", "- a finished:: yes\n", &[("finished", "-1w")]),
+        Ok(vec!["finished=2026-11-21".to_string()]),
+        "a field without a type in the config"
+    );
+}
+
+#[test]
+fn other_values_are_written_as_they_are() {
+    assert_eq!(
+        written("{note: {type: text}}", "- a\n", &[("note", "today")]),
+        Ok(vec!["note=today".to_string()]),
+        "a text field set in the config"
+    );
+    assert_eq!(
+        written(
+            "{}",
+            "- a\n",
+            &[("size", "3d"), ("when", "2026-12-01"), ("n", "5")]
+        ),
+        Ok(vec![
+            "size=3d".to_string(),
+            "when=2026-12-01".to_string(),
+            "n=5".to_string()
+        ])
+    );
+    assert_eq!(
+        written("{}", "- a completed:: 2026-11-01\n", &[("completed", "")]),
+        Ok(vec!["completed=".to_string()]),
+        "empty removes it"
+    );
+    assert_eq!(
+        written(
+            "{status: {type: select, strict: true, options: [todo, done]}}",
+            "- a\n",
+            &[("status", "Done")]
+        ),
+        Ok(vec!["status=done".to_string()]),
+        "an option as it's written in the config"
+    );
+}
+
+#[test]
+fn values_a_field_cant_take_are_problems() {
+    let error = written(
+        "{status: {type: select, strict: true, options: [todo, done]}}",
+        "- a\n",
+        &[("status", "finished")],
+    )
+    .unwrap_err();
+    assert!(error.starts_with("status: "), "{error}");
+    assert!(error.contains("isn't one of the options"), "{error}");
+    let error = written("{n: {type: number}}", "- a\n", &[("n", "lots")]).unwrap_err();
+    assert!(error.contains("isn't a number"), "{error}");
+    for field in ["done", "title", "section"] {
+        let error = written("{}", "- a\n", &[(field, "x")]).unwrap_err();
+        assert!(error.contains("built-in"), "{error}");
+    }
+    let error = written("{}", "- a\n", &[("two words", "x")]).unwrap_err();
+    assert!(error.contains("can't be a field name"), "{error}");
+}

@@ -297,6 +297,9 @@ version: 1
 databases:
   todo:
     source: todo.md
+    # Remove the # to set fields when you tick or untick an item (space):
+    # when_done: { status: done, completed: today }
+    # when_undone: { status: todo, completed: \"\" }
     views:
       - name: Table
         type: table
@@ -324,6 +327,9 @@ theme: nord
 databases:
   todo:
     source: todo.md
+    # Remove the # to set fields when you tick or untick an item (space):
+    # when_done: { status: done, completed: today }
+    # when_undone: { status: todo, completed: \"\" }
     views:
       - name: Table
         type: table

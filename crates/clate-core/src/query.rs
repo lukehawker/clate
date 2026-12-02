@@ -5,11 +5,13 @@
 
 use std::cmp::Ordering;
 
+use indexmap::IndexMap;
 use jiff::civil::Date;
 
 use crate::config::tree::{Seg, format_path};
 use crate::config::{
-    Clause, Color, Condition, Database, Filter, SortKey, Source, ViewConfig, allowed,
+    BUILT_IN_FIELDS, Clause, Color, Condition, Database, FILE_FIELD, FieldType, Filter, SortKey,
+    Source, ViewConfig, allowed,
 };
 use crate::dates::{DATE_HELP, DateExpr};
 use crate::fields::{Field, Fields, InputError, Kind, Value, parse_bool, parse_number};
@@ -140,6 +142,87 @@ pub struct FilterProblem {
 impl std::fmt::Display for FilterProblem {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         write!(f, "{}: {}", format_path(&self.path), self.message)
+    }
+}
+
+/// A value in `when_done` or `when_undone` that its field can't take.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ValueProblem {
+    pub field: String,
+    pub message: String,
+    pub help: Option<String>,
+}
+
+/// The attributes `values` (a database's `when_done` or `when_undone`)
+/// write, as each field writes its values. A date like `today` or `+3d` is
+/// written as the date for a date field, and for a field without a type in
+/// the config, so `completed: today` works before any item has a
+/// `completed`. An empty value stays empty: it removes the attribute.
+pub fn values_to_write(
+    fields: &Fields,
+    db: &Database,
+    values: &IndexMap<String, String>,
+    today: Date,
+) -> Result<Vec<(String, String)>, ValueProblem> {
+    let mut out = Vec::with_capacity(values.len());
+    for (name, value) in values {
+        let problem = |message: String, help: Option<String>| ValueProblem {
+            field: name.clone(),
+            message,
+            help,
+        };
+        let built_in =
+            BUILT_IN_FIELDS.contains(&name.as_str()) || (name == FILE_FIELD && db.source.is_glob());
+        if built_in {
+            let help = if name == "done" {
+                "ticking the item sets `done` already"
+            } else {
+                "these are fields of an item's attributes, like `status`"
+            };
+            return Err(problem(
+                format!("`{name}` is a built-in field, so it can't be set here"),
+                Some(help.to_string()),
+            ));
+        }
+        if !is_valid_key(name) {
+            return Err(problem(
+                format!("`{name}` can't be a field name"),
+                Some(
+                    "names start with a letter and contain only letters, digits, `_` and `-`"
+                        .to_string(),
+                ),
+            ));
+        }
+        let text = value.trim();
+        let typed = db
+            .fields
+            .get(name)
+            .is_some_and(|f| f.field_type() != FieldType::Auto);
+        let field = fields.get(name);
+        let written = match field {
+            _ if text.is_empty() => String::new(),
+            Some(f) if typed || matches!(f.kind, Kind::Date { .. }) => f
+                .to_write(text, today)
+                .map_err(|e| problem(e.message, e.help))?,
+            _ => match relative_date(text).and_then(|d| d.resolve(today)) {
+                Some(date) => date.to_string(),
+                None => text.to_string(),
+            },
+        };
+        out.push((name.clone(), written));
+    }
+    Ok(out)
+}
+
+/// A date relative to today, like `today` or `+3d`, but not `3d`, which
+/// could be something else.
+fn relative_date(text: &str) -> Option<DateExpr> {
+    let words = ["today", "yesterday", "tomorrow"];
+    let looks_relative =
+        text.starts_with(['+', '-']) || words.iter().any(|w| text.eq_ignore_ascii_case(w));
+    match text.parse::<DateExpr>() {
+        Ok(date @ DateExpr::Relative { .. }) if looks_relative => Some(date),
+        _ => None,
     }
 }
 

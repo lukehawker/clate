@@ -308,16 +308,46 @@ impl App {
         Ok(())
     }
 
+    /// Tick or untick an item, and set the fields the database's
+    /// `when_done` or `when_undone` asks for, as one edit.
     fn toggle_item(&mut self, item: usize) {
         let Some(it) = self.items().get(item) else {
             return;
         };
         let (line, title, done) = (it.line, it.title.clone(), !it.is_done());
+        let (setting, values) = if done {
+            ("when_done", &self.db.when_done)
+        } else {
+            ("when_undone", &self.db.when_undone)
+        };
+        let attrs = match query::values_to_write(&self.fields, &self.db, values, self.today) {
+            Ok(attrs) => attrs,
+            Err(problem) => {
+                self.error(&format!(
+                    "`{setting}.{}` in the config: {}",
+                    problem.field, problem.message
+                ));
+                return;
+            }
+        };
+        // The fields that change, for the message: ones set, and ones
+        // removed that the item had.
+        let changes: Vec<String> = attrs
+            .iter()
+            .filter_map(|(key, value)| match (value.is_empty(), it.value(key)) {
+                (false, _) => Some(format!("{key} {value}")),
+                (true, Some(_)) => Some(format!("no {key}")),
+                (true, None) => None,
+            })
+            .collect();
         let what = format!("mark “{title}” {}", if done { "done" } else { "not done" });
-        match self.apply(what, item, |d, i| d.toggle_done(i).map(|_| Some(line))) {
+        let state = if done { "is done" } else { "isn't done" };
+        match self.apply(what, item, |d, i| {
+            d.set_done(i, done, &attrs).map(|()| Some(line))
+        }) {
             // Said every time, since the `done` column may not be shown.
-            Ok(true) if done => self.info(&format!("“{title}” is done.")),
-            Ok(true) => self.info(&format!("“{title}” isn't done.")),
+            Ok(true) if changes.is_empty() => self.info(&format!("“{title}” {state}.")),
+            Ok(true) => self.info(&format!("“{title}” {state}: {}.", changes.join(", "))),
             Ok(false) => self.note_hidden(&title),
             Err(problem) => self.error(&problem.message),
         }

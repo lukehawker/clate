@@ -140,6 +140,9 @@ tasks:
   fields:
     status: { type: select, options: [todo, done] }
     due: { type: date }
+  # Remove the # to set fields when you tick or untick an item (space):
+  # when_done: { status: done, completed: today }
+  # when_undone: { status: todo, completed: \"\" }
   views:
     - name: All
       type: table
@@ -156,8 +159,50 @@ fn a_database_entry_for_a_glob() {
     let entry = database_entry(&[], "my notes", StarterSource::Glob("notes/**/*.md"));
     assert_eq!(
         entry,
-        "\"my notes\":\n  source: { glob: \"notes/**/*.md\" }\n  views:\n    - name: All\n      type: table\n"
+        "\
+\"my notes\":
+  source: { glob: \"notes/**/*.md\" }
+  # Remove the # to set fields when you tick or untick an item (space):
+  # when_done: { status: done, completed: today }
+  # when_undone: { status: todo, completed: \"\" }
+  views:
+    - name: All
+      type: table
+"
     );
+}
+
+#[test]
+fn the_commented_when_done_uses_the_files_own_field() {
+    let entry = database_entry(
+        &items("- a state:: open\n- b state:: open\n- c state:: Done\n"),
+        "tasks",
+        StarterSource::File("t.md"),
+    );
+    assert!(
+        entry.contains("  # when_done: { state: Done, completed: today }\n"),
+        "{entry}"
+    );
+    assert!(
+        entry.contains("  # when_undone: { state: open, completed: \"\" }\n"),
+        "{entry}"
+    );
+
+    // Taking out the # gives a config that loads.
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("clate.yaml");
+    let text = add_database("", &entry.replace("# when_", "when_")).unwrap();
+    std::fs::write(&path, &text).unwrap();
+    let loaded = config::load(&LoadOptions {
+        config: Some(path),
+        cwd: dir.path().to_path_buf(),
+        ..LoadOptions::default()
+    })
+    .unwrap();
+    let db = &loaded.config.databases["tasks"];
+    assert_eq!(db.when_done["state"], "Done");
+    assert_eq!(db.when_undone["state"], "open");
+    assert_eq!(db.when_undone["completed"], "");
 }
 
 #[test]
@@ -586,6 +631,9 @@ fn a_database_for_a_file_with_its_views() {
         "\
 \"my notes\":
   source: notes/todo.md
+  # Remove the # to set fields when you tick or untick an item (space):
+  # when_done: { status: done, completed: today }
+  # when_undone: { status: todo, completed: \"\" }
   views:
     - name: Table
       type: table
