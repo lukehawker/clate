@@ -289,11 +289,13 @@ fn a_file_without_a_config_gets_one() {
     let mut p = Project::new(None);
     p.filter("priority: high");
     p.save_view("Urgent");
+    let config = p.config();
+    let rest = config
+        .strip_prefix(clate_core::config::init::NEW_CONFIG)
+        .expect("a new config starts with the examples");
     assert_eq!(
-        p.config(),
-        "\
-version: 1
-
+        rest,
+        "
 databases:
   todo:
     source: todo.md

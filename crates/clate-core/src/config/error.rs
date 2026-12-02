@@ -163,13 +163,29 @@ impl ConfigError {
             len: 0,
             ..spot
         };
+        let before = sources.get(spot.source).map_or("", |file| {
+            let offset = floor_char_boundary(&file.text, spot.offset);
+            let start = file.text[..offset].rfind('\n').map_or(0, |i| i + 1);
+            &file.text[start..offset]
+        });
+        let help = match open_bracket(before) {
+            Some('{') => Some(
+                "inside `{ }`, separate settings with commas, and write each as `name: value`, like `{ glob: \"*.md\", exclude: [old.md] }`"
+                    .to_string(),
+            ),
+            Some('[') => Some(
+                "inside `[ ]`, separate the items with commas, like `[old.md, \"drafts/*\"]`"
+                    .to_string(),
+            ),
+            _ => None,
+        };
         ConfigError::labelled(
             sources,
             spot,
             &[],
             &format!("invalid YAML: {}", error.message),
             &error.message,
-            None,
+            help,
         )
     }
 
@@ -190,4 +206,36 @@ impl ConfigError {
             _ => None,
         }
     }
+}
+
+/// The innermost `{` or `[` still open at the end of `line`, leaving out
+/// ones in quotes and comments.
+fn open_bracket(line: &str) -> Option<char> {
+    let mut open = Vec::new();
+    let mut quote = None;
+    let mut previous = ' ';
+    for c in line.chars() {
+        match (quote, c) {
+            (Some(q), _) if c == q => quote = None,
+            (Some(_), _) => {}
+            (None, '"' | '\'') => quote = Some(c),
+            (None, '#') if previous.is_whitespace() => break,
+            (None, '{' | '[') => open.push(c),
+            (None, '}' | ']') => {
+                open.pop();
+            }
+            _ => {}
+        }
+        previous = c;
+    }
+    open.pop()
+}
+
+/// The largest index at or before `index` that's on a character boundary.
+fn floor_char_boundary(text: &str, index: usize) -> usize {
+    let mut i = index.min(text.len());
+    while !text.is_char_boundary(i) {
+        i -= 1;
+    }
+    i
 }

@@ -1161,3 +1161,51 @@ fn when_done_mistakes_point_to_the_value() {
         assert!(error.to_string().contains(says), "{yaml}: {error}");
     }
 }
+
+// ---- writing things more than one way, and YAML mistakes -----------------
+
+#[test]
+fn exclude_can_be_one_file_or_a_list() {
+    for (yaml, expected) in [
+        ("exclude: old.md", vec!["old.md"]),
+        (
+            "exclude: [old.md, \"drafts/*\"]",
+            vec!["old.md", "drafts/*"],
+        ),
+    ] {
+        let loaded = load_project(&format!(
+            "databases:\n  n:\n    source: {{ glob: \"*.md\", {yaml} }}\n"
+        ))
+        .unwrap();
+        let SourceFiles::Glob { exclude, .. } = &loaded.config.databases["n"].source.files else {
+            panic!("a glob source")
+        };
+        assert_eq!(exclude, &expected, "{yaml}");
+    }
+}
+
+#[test]
+fn yaml_mistakes_in_brackets_say_how_to_write_them() {
+    let error =
+        load_project("databases:\n  n:\n    source: { glob: \"*.md\" exclude \"old.md\" }\n")
+            .unwrap_err();
+    let text = render(&error);
+    assert!(text.contains("invalid YAML"), "{text}");
+    assert!(
+        text.contains("inside `{ }`, separate settings with commas"),
+        "{text}"
+    );
+
+    let error =
+        load_project("databases:\n  n:\n    source: n.md\n    views: [{ name: A } { name: B }]\n")
+            .unwrap_err();
+    let text = render(&error);
+    assert!(
+        text.contains("inside `[ ]`, separate the items with commas"),
+        "{text}"
+    );
+
+    let error = load_project("theme: \"nord\" x\n").unwrap_err();
+    let text = render(&error);
+    assert!(!text.contains("inside `"), "no brackets here: {text}");
+}
