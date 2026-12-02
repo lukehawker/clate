@@ -14,6 +14,10 @@ use std::path::{Path, PathBuf};
 use crate::model::{Document, Item, Line, LineEnding};
 use crate::parser::{is_valid_key, parse_line};
 
+mod archive;
+
+pub use archive::Archive;
+
 /// Why an edit couldn't be made. Nothing is changed when an edit fails.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, miette::Diagnostic)]
 pub enum EditError {
@@ -38,6 +42,10 @@ pub enum EditError {
 
     #[error("a heading needs some text")]
     EmptyHeading,
+
+    #[error("there's no room for the archive's headings: Markdown has no heading below ######")]
+    #[diagnostic(help("put an archive heading where it has room for one more level below it"))]
+    ArchiveTooDeep,
 
     #[error("values can't contain line breaks")]
     Multiline,
@@ -66,6 +74,9 @@ pub enum InsertAt {
     /// Above the first item directly under the first heading with this text,
     /// or right below the heading if it has no items.
     StartOfSection(String),
+    /// Below the last top-level item above this line, or right above the
+    /// line if there are none: above a heading, with a blank line between.
+    Before(usize),
 }
 
 /// Where to move an item.
@@ -269,13 +280,17 @@ impl Document {
 
     /// Tick or untick an item, adding a checkbox if it has none, and set
     /// attributes with it, as one edit: all of it is written, or none of it.
-    /// An empty value removes the attribute, if the item has it.
+    /// An empty value removes the attribute, if the item has it. With an
+    /// archive, a done item moves into it and one that isn't done moves out
+    /// (see [`Archive`]). Returns the item's index, which changes if it
+    /// moved, or `None` if it isn't a row where it went.
     pub fn set_done(
         &mut self,
         index: usize,
         done: bool,
         attrs: &[(String, String)],
-    ) -> Result<(), EditError> {
+        archive: Option<&Archive>,
+    ) -> Result<Option<usize>, EditError> {
         let mut doc = self.clone();
         if doc.item(index)?.is_done() != done {
             doc.toggle_done(index)?;
@@ -287,8 +302,12 @@ impl Document {
                 doc.remove_attr(index, key)?;
             }
         }
+        let index = match archive {
+            Some(archive) => doc.file_in_archive(index, archive)?,
+            None => Some(index),
+        };
         *self = doc;
-        Ok(())
+        Ok(index)
     }
 
     /// Add a new item. Its bullet and indent are copied from the item it goes
@@ -339,6 +358,7 @@ impl Document {
                 line
             }
             Position::BelowHeading(heading) => self.insert_below_heading(heading, vec![text]),
+            Position::AboveLine(line) => self.insert_above(line, vec![text]),
             Position::EndOfFile => {
                 let mut lines = Vec::new();
                 if self.lines.last().is_some_and(|l| !l.text.trim().is_empty()) {
@@ -489,24 +509,8 @@ impl Document {
                 })
             }
             MoveTo::NewHeading(text) => {
-                let text = single_line(&text)?.trim();
-                if text.is_empty() {
-                    return Err(EditError::EmptyHeading);
-                }
                 let level = level.or(headings.last().map(|h| h.level)).unwrap_or(1);
-                let heading = format!("{} {text}", "#".repeat(level));
-                match crate::parser::heading(&heading) {
-                    Some((l, t)) if l == level && t == text => {}
-                    other => {
-                        return Err(EditError::WouldChangeMeaning {
-                            text: text.to_string(),
-                            read_back: match other {
-                                Some((_, t)) => format!("the heading `{t}`"),
-                                None => "something that isn't a heading".to_string(),
-                            },
-                        });
-                    }
-                }
+                let heading = heading_line(level, &text)?;
                 Ok(self.append_lines(
                     vec![heading, String::new()],
                     reindent(block, old_indent, ""),
@@ -574,6 +578,24 @@ impl Document {
             lines.push(String::new());
         }
         self.insert_lines(line, lines);
+        first
+    }
+
+    /// Insert lines right above line `at`, with a blank line between, and
+    /// one before if the line above isn't blank. Returns the first inserted
+    /// line that isn't blank.
+    fn insert_above(&mut self, at: usize, block: Vec<String>) -> usize {
+        let at = at.min(self.lines.len());
+        let mut lines = Vec::new();
+        if at > 0 && !self.is_blank(at - 1) {
+            lines.push(String::new());
+        }
+        let first = at + lines.len();
+        lines.extend(block);
+        if at < self.lines.len() && !self.is_blank(at) {
+            lines.push(String::new());
+        }
+        self.insert_lines(at, lines);
         first
     }
 
@@ -719,6 +741,13 @@ impl Document {
                     None => (None, Position::EndOfFile),
                 })
             }
+            InsertAt::Before(line) => {
+                let last = last_item(self.items.iter().filter(|i| i.line < *line));
+                Ok(match last {
+                    Some(item) => (Some(item), Position::Line(item.end_line)),
+                    None => (None, Position::AboveLine(*line)),
+                })
+            }
         }
     }
 
@@ -769,6 +798,8 @@ enum Position {
     BelowHeading(usize),
     /// Append to the end of the file, after a blank line.
     EndOfFile,
+    /// Insert right above this line, with a blank line between.
+    AboveLine(usize),
 }
 
 /// Write `text` to `path` safely: write a temporary file in the same folder,
@@ -835,6 +866,25 @@ fn reindent(lines: &[String], from: &str, to: &str) -> Vec<String> {
             _ => line.clone(),
         })
         .collect()
+}
+
+/// A heading at `level` with this text, if it reads back as that.
+pub(crate) fn heading_line(level: usize, text: &str) -> Result<String, EditError> {
+    let text = single_line(text)?.trim();
+    if text.is_empty() {
+        return Err(EditError::EmptyHeading);
+    }
+    let heading = format!("{} {text}", "#".repeat(level));
+    match crate::parser::heading(&heading) {
+        Some((l, t)) if l == level && t == text => Ok(heading),
+        other => Err(EditError::WouldChangeMeaning {
+            text: text.to_string(),
+            read_back: match other {
+                Some((_, t)) => format!("the heading `{t}`"),
+                None => "something that isn't a heading".to_string(),
+            },
+        }),
+    }
 }
 
 fn single_line(text: &str) -> Result<&str, EditError> {

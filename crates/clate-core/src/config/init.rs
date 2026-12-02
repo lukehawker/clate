@@ -138,10 +138,11 @@ fn guess(items: &[Item], key: &str) -> Guess {
     }
 }
 
-/// `when_done` and `when_undone`, commented out, to show they're there. For
-/// a select field (`select`, with its options) that has a done option, they
-/// use it, and the option for not done; otherwise `status: done`.
-pub(crate) fn when_done_lines(select: Option<(&str, &[String])>) -> [String; 3] {
+/// `when_done`, `when_undone` and `archive`, commented out, to show they're
+/// there. For a select field (`select`, with its options) that has a done
+/// option, they use it, and the option for not done; otherwise `status:
+/// done`.
+pub(crate) fn when_done_lines(select: Option<(&str, &[String])>) -> [String; 5] {
     let is = |option: &str, words: &[&str]| words.iter().any(|w| option.eq_ignore_ascii_case(w));
     let found = select.and_then(|(field, options)| {
         let done = options
@@ -165,5 +166,8 @@ pub(crate) fn when_done_lines(select: Option<(&str, &[String])>) -> [String; 3] 
             "# when_undone: {{ {field}: {}, completed: \"\" }}",
             yaml::text(undone)
         ),
+        "# Remove the # to move ticked items under an Archive heading, and unticked ones back:"
+            .to_string(),
+        "# archive: Archive".to_string(),
     ]
 }

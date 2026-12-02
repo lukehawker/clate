@@ -123,6 +123,7 @@ What each edit does to the file:
 | Clear a value | The attribute is removed from the line. |
 | Change the title | Only the title's text is replaced. |
 | Check off | `[ ]` becomes `[x]`. An item without a checkbox gets `[x] ` after its bullet. With [`when_done`](config.md#ticking-items), its fields are set on the same line too. |
+| Archive | With [`archive`](config.md#archiving-ticked-items), a ticked item's lines move like a move to another section: under a heading named after its section, inside the archive heading, which are added if they aren't there. Unticking it moves them back below the items under its old heading, and archive headings left with nothing under them are taken out. |
 | Add an item | A new line below the selected item and its sub-items, with the same indent and bullet. Numbered bullets count up (`2.` after `1.`). It has a checkbox if the item above has one. |
 | Delete an item | The item's line, its sub-items, and text that continues it, are removed. |
 | Move to another file | In a database of several files: the same lines are taken out of one file and put in the other, below the last item under a heading with the same text as the item's own (or, with a source `section`, under that heading, added at the end of the file if it isn't there), or else below the file's last item. Their indent changes to match the items they join, and they take the other file's line endings. Both files change, or neither. |

@@ -13,7 +13,7 @@ use clate_core::discover::Glob;
 use clate_core::fields::{Field, Kind};
 use clate_core::parser::is_valid_key;
 use clate_core::query::GroupChange;
-use clate_core::writer::{EditError, InsertAt, MoveTo};
+use clate_core::writer::{Archive, EditError, InsertAt, MoveTo};
 use clate_core::{Document, Item, query};
 
 use super::{
@@ -308,13 +308,14 @@ impl App {
         Ok(())
     }
 
-    /// Tick or untick an item, and set the fields the database's
-    /// `when_done` or `when_undone` asks for, as one edit.
+    /// Tick or untick an item, set the fields the database's `when_done` or
+    /// `when_undone` asks for, and move it into or out of its `archive`, as
+    /// one edit.
     fn toggle_item(&mut self, item: usize) {
         let Some(it) = self.items().get(item) else {
             return;
         };
-        let (line, title, done) = (it.line, it.title.clone(), !it.is_done());
+        let (title, done) = (it.title.clone(), !it.is_done());
         let (setting, values) = if done {
             ("when_done", &self.db.when_done)
         } else {
@@ -340,16 +341,53 @@ impl App {
                 (true, None) => None,
             })
             .collect();
+        let changes = if changes.is_empty() {
+            String::new()
+        } else {
+            format!(": {}", changes.join(", "))
+        };
         let what = format!("mark “{title}” {}", if done { "done" } else { "not done" });
         let state = if done { "is done" } else { "isn't done" };
-        match self.apply(what, item, |d, i| {
-            d.set_done(i, done, &attrs).map(|()| Some(line))
-        }) {
+        let heading = self.db.archive.clone();
+        let section = self.db.source.section.clone();
+        // If it moved into or out of the archive: the section it's in now.
+        let mut moved: Option<Option<String>> = None;
+        let (row, column) = (self.state().selected, self.state().column);
+        let result = self.apply(what, item, |d, i| {
+            let archive = heading.as_deref().map(|heading| Archive {
+                heading,
+                section: section.as_deref(),
+            });
+            let was = archive.as_ref().is_some_and(|a| d.is_archived(i, a));
+            let index = d.set_done(i, done, &attrs, archive.as_ref())?;
+            let Some((n, it)) = index.and_then(|n| d.items.get(n).map(|it| (n, it))) else {
+                return Ok(None);
+            };
+            if archive.as_ref().is_some_and(|a| d.is_archived(n, a) != was) {
+                moved = Some(it.section.clone());
+            }
+            Ok(Some(it.line))
+        });
+        match (result, moved) {
+            (Ok(_), Some(now)) => {
+                // Its row moved, so the selection stays where it was, on
+                // the row after it, unless it followed a card to another
+                // column of a board.
+                if self.state().column == column {
+                    self.select_row(row);
+                }
+                let heading = heading.unwrap_or_default();
+                let to = match (done, now) {
+                    (true, _) => format!("moved to {heading}"),
+                    (false, Some(section)) => format!("moved back to {section}"),
+                    (false, None) => format!("moved out of {heading}"),
+                };
+                self.info(&format!("“{title}” {state}, and {to}{changes}."));
+            }
             // Said every time, since the `done` column may not be shown.
-            Ok(true) if changes.is_empty() => self.info(&format!("“{title}” {state}.")),
-            Ok(true) => self.info(&format!("“{title}” {state}: {}.", changes.join(", "))),
-            Ok(false) => self.note_hidden(&title),
-            Err(problem) => self.error(&problem.message),
+            (Ok(true), None) => self.info(&format!("“{title}” {state}{changes}.")),
+            (Ok(false), None) => self.note_hidden(&title),
+            (Err(problem), _) => self.error(&problem.message),
         }
     }
 
@@ -449,7 +487,20 @@ impl App {
         }
 
         let mut added = None;
+        let heading = self.db.archive.clone();
+        let section = self.db.source.section.clone();
         let visible = self.apply_in(format!("add “{title}”"), file, |d| {
+            // Not in the archive, at the end of the file.
+            let at = match heading.as_deref() {
+                Some(heading) => d.outside_archive(
+                    at,
+                    &Archive {
+                        heading,
+                        section: section.as_deref(),
+                    },
+                ),
+                None => at,
+            };
             let index = d.add_item(at, &new)?;
             added = index.and_then(|i| d.items.get(i)).map(|i| i.line);
             Ok(added)

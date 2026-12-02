@@ -19,6 +19,7 @@ use crate::discover::Glob;
 use crate::fields::Fields;
 use crate::parser::is_valid_key;
 use crate::query::{check_filter, values_to_write};
+use crate::writer::EditError;
 
 /// What to load.
 #[derive(Clone, Debug, Default)]
@@ -641,6 +642,34 @@ fn check(
                 let mut path: Vec<&str> = at.clone();
                 path.extend([key, problem.field.as_str()]);
                 return Err(fail(key_path(&path), problem.message, problem.help));
+            }
+        }
+        if let Some(archive) = &db.archive {
+            let mut path: Vec<&str> = at.clone();
+            path.push("archive");
+            let problem = if db.source.section.as_deref() == Some(archive.trim()) {
+                Some((
+                    "the archive can't be the database's own section".to_string(),
+                    "use another heading, like `Archive`, which goes inside the section",
+                ))
+            } else {
+                crate::writer::heading_line(1, archive).err().map(|e| {
+                    let message = match e {
+                        EditError::EmptyHeading => "the archive heading needs some text".to_string(),
+                        EditError::Multiline => "the archive heading can't have line breaks".to_string(),
+                        EditError::WouldChangeMeaning { read_back, .. } => {
+                            format!("the heading `{archive}` would read back as {read_back}")
+                        }
+                        other => other.to_string(),
+                    };
+                    (
+                        message,
+                        "`archive` is the text of the heading ticked items move under, like `Archive`",
+                    )
+                })
+            };
+            if let Some((message, help)) = problem {
+                return Err(fail(key_path(&path), message, Some(help.to_string())));
             }
         }
     }

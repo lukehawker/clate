@@ -109,7 +109,7 @@ view grouped by it. `--force` replaces an existing `clate.yaml`.
 
 Every `clate.yaml` that clate makes, with `config init`, `,`, New database
 or `V`, starts with the settings people most often want, commented out:
-the theme, autosave, keys, column widths, `when_done`, and an example
+the theme, autosave, keys, column widths, `when_done`, `archive`, and an example
 database with fields and views. To use one, take out the `# ` in front of
 its lines, keeping the indent:
 
@@ -240,6 +240,7 @@ databases:
 | `views` | The database's views. See [Views](#views). If you leave this out, you get `defaults.database.views`: one table called `Table`. |
 | `new_items` | How items added with `n` are written. See [New items](#new-items). |
 | `when_done`, `when_undone` | Fields to set when you tick or untick an item. See [Ticking items](#ticking-items). |
+| `archive` | A heading that ticked items move under, and unticked ones move back out of. See [Archiving ticked items](#archiving-ticked-items). |
 
 `source` as a map:
 
@@ -311,15 +312,83 @@ To set it for every database, put it in
 field by field.
 
 Databases that clate writes for you (with `clate config init`, New
-database, `,` on a file without one, and `V`) have both lines commented
-out, ready to turn on by taking out the `#`. If the file has a select field
-with a `done` option, they use it:
+database, `,` on a file without one, and `V`) have these lines, and
+[`archive`](#archiving-ticked-items), commented out, ready to turn on by
+taking out the `#`. If the file has a select field with a `done` option,
+they use it:
 
 ```yaml
     # Remove the # to set fields when you tick or untick an item (space):
     # when_done: { status: done, completed: today }
     # when_undone: { status: todo, completed: "" }
+    # Remove the # to move ticked items under an Archive heading, and unticked ones back:
+    # archive: Archive
 ```
+
+### Archiving ticked items
+
+With `archive`, ticking an item moves it under a heading with that name,
+so the items you've done are out of the way, and unticking it moves it
+back:
+
+```yaml
+databases:
+  tasks:
+    source: todo.md
+    archive: Archive
+```
+
+Inside the archive, each item goes under a heading named after the
+section it came from, so the file still says where it belongs:
+
+```markdown
+## Website
+
+- [ ] Write FAQ
+- [ ] Fix form
+```
+
+Ticking "Fix form" gives:
+
+```markdown
+## Website
+
+- [ ] Write FAQ
+
+## Archive
+
+### Website
+
+- [x] Fix form
+```
+
+| Setting | Default | What it is |
+|---|---|---|
+| `archive` | `null` | The text of the archive heading. `null` turns it off. |
+
+- The archive is added the first time you tick an item: at the end of the
+  file, one level below its only top-level heading (like `# Todo`), or
+  beside its top-level headings if it has several. A database of one
+  `section` keeps its archive in that section, one level below it. If
+  there's already a heading with the archive's name, that's used.
+- An item from the section the archive is in, or from above every
+  heading, goes right under the archive heading, without one of its own.
+- Unticking an item moves it back below the items under its heading. If
+  that heading has gone, it's added again above the archive. Archive
+  headings left with nothing under them are taken out, so ticking and
+  unticking the last item of a section gives back the same file.
+- Its sub-items go with it. A ticked sub-item stays with its item.
+- The move, the tick and the [`when_done`](#ticking-items) fields are one
+  edit, so one undo puts them all back. The selection stays where it was,
+  on the next row.
+- Archived items are still rows, with `done` ticked, and their `section`
+  is the heading they came from (or the archive's name, for one right
+  under it). To hide them, filter on `done: false`.
+- New items aren't added to the archive: with nothing selected, they go
+  above it.
+
+To archive in every database, put it in [`defaults.database`](#defaults),
+and set `archive: null` in a database to turn it off there.
 
 ### Several files
 
@@ -644,7 +713,7 @@ differently: `help: "?"`, `edit_config: ","`.
 | `page_up` | `pageup`, `ctrl+u` | Up a screen. |
 | `page_down` | `pagedown`, `ctrl+d` | Down a screen. |
 | `edit` | `enter` | Edit the selected cell. On a board, choose a field of the card to edit. |
-| `toggle_done` | `space` | Check or uncheck the item, and set the fields in [`when_done` or `when_undone`](#ticking-items). In a list of `multi` values, turn the selected value on or off. |
+| `toggle_done` | `space` | Check or uncheck the item, set the fields in [`when_done` or `when_undone`](#ticking-items), and move it into or out of the [`archive`](#archiving-ticked-items). In a list of `multi` values, turn the selected value on or off. |
 | `new_item` | `n` | Add an item below the selected one. |
 | `delete_item` | `d` | Delete the selected item. |
 | `add_field` | `a` | Add a field to the selected item. |
@@ -783,7 +852,7 @@ defaults:
 
 | Setting | What it holds | Built-in value |
 |---|---|---|
-| `database` | `fields`, `views`, `new_items`, `when_done` and `when_undone` for every database | no fields, `views: [{ name: Table, type: table }]`, `new_items: { checkbox: like_above, without_selection: top }`, and no `when_done` or `when_undone` |
+| `database` | `fields`, `views`, `new_items`, `when_done`, `when_undone` and `archive` for every database | no fields, `views: [{ name: Table, type: table }]`, `new_items: { checkbox: like_above, without_selection: top }`, and no `when_done`, `when_undone` or `archive` |
 | `field` | settings for every field | `type: auto`, `hidden: false` |
 | `date` | settings for date fields | `format: "%Y-%m-%d"` |
 | `select` | settings for select fields | `options: []`, `strict: false` |

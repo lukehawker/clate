@@ -143,6 +143,8 @@ tasks:
   # Remove the # to set fields when you tick or untick an item (space):
   # when_done: { status: done, completed: today }
   # when_undone: { status: todo, completed: \"\" }
+  # Remove the # to move ticked items under an Archive heading, and unticked ones back:
+  # archive: Archive
   views:
     - name: All
       type: table
@@ -165,6 +167,8 @@ fn a_database_entry_for_a_glob() {
   # Remove the # to set fields when you tick or untick an item (space):
   # when_done: { status: done, completed: today }
   # when_undone: { status: todo, completed: \"\" }
+  # Remove the # to move ticked items under an Archive heading, and unticked ones back:
+  # archive: Archive
   views:
     - name: All
       type: table
@@ -191,7 +195,10 @@ fn the_commented_when_done_uses_the_files_own_field() {
     // Taking out the # gives a config that loads.
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("clate.yaml");
-    let text = add_database("", &entry.replace("# when_", "when_")).unwrap();
+    let uncommented = entry
+        .replace("# when_", "when_")
+        .replace("# archive", "archive");
+    let text = add_database("", &uncommented).unwrap();
     std::fs::write(&path, &text).unwrap();
     let loaded = config::load(&LoadOptions {
         config: Some(path),
@@ -203,6 +210,7 @@ fn the_commented_when_done_uses_the_files_own_field() {
     assert_eq!(db.when_done["state"], "Done");
     assert_eq!(db.when_undone["state"], "open");
     assert_eq!(db.when_undone["completed"], "");
+    assert_eq!(db.archive.as_deref(), Some("Archive"));
 }
 
 #[test]
@@ -634,6 +642,8 @@ fn a_database_for_a_file_with_its_views() {
   # Remove the # to set fields when you tick or untick an item (space):
   # when_done: { status: done, completed: today }
   # when_undone: { status: todo, completed: \"\" }
+  # Remove the # to move ticked items under an Archive heading, and unticked ones back:
+  # archive: Archive
   views:
     - name: Table
       type: table

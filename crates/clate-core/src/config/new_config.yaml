@@ -18,6 +18,7 @@
 #     new_items: { checkbox: always } # new items get [ ]
 #     when_done: { status: done, completed: today }   # when you tick an item
 #     when_undone: { status: todo, completed: "" }    # and untick it
+#     archive: Archive                                # move ticked items under this heading, and back
 
 # A database, with the settings you're most likely to want:
 # databases:

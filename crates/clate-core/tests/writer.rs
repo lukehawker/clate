@@ -312,9 +312,10 @@ fn set_done_ticks_and_sets_attributes() {
         0,
         true,
         &attrs(&[("status", "done"), ("completed", "2026-11-30")]),
+        None,
     )
     .unwrap();
-    doc.set_done(1, true, &attrs(&[("status", "done")]))
+    doc.set_done(1, true, &attrs(&[("status", "done")]), None)
         .unwrap();
     assert_eq!(
         doc.to_text(),
@@ -325,9 +326,14 @@ fn set_done_ticks_and_sets_attributes() {
 #[test]
 fn set_done_false_unticks_and_removes_empty_values() {
     let mut doc = parse("- [x] a status:: done completed:: 2026-11-30\n- [x] b\n");
-    doc.set_done(0, false, &attrs(&[("status", "todo"), ("completed", "")]))
-        .unwrap();
-    doc.set_done(1, false, &attrs(&[("completed", "")]))
+    doc.set_done(
+        0,
+        false,
+        &attrs(&[("status", "todo"), ("completed", "")]),
+        None,
+    )
+    .unwrap();
+    doc.set_done(1, false, &attrs(&[("completed", "")]), None)
         .unwrap();
     assert_eq!(doc.to_text(), "- [ ] a status:: todo\n- [ ] b\n");
 }
@@ -335,8 +341,8 @@ fn set_done_false_unticks_and_removes_empty_values() {
 #[test]
 fn set_done_without_attributes_is_toggle_done() {
     let mut doc = parse("- a\n- [x] b\n");
-    doc.set_done(0, true, &[]).unwrap();
-    doc.set_done(1, false, &[]).unwrap();
+    doc.set_done(0, true, &[], None).unwrap();
+    doc.set_done(1, false, &[], None).unwrap();
     assert_eq!(doc.to_text(), "- [x] a\n- [ ] b\n");
 }
 
@@ -345,12 +351,17 @@ fn set_done_changes_nothing_if_a_value_cant_be_written() {
     let text = "- [ ] a status:: doing\n";
     let mut doc = parse(text);
     let error = doc
-        .set_done(0, true, &attrs(&[("status", "done"), ("bad key", "x")]))
+        .set_done(
+            0,
+            true,
+            &attrs(&[("status", "done"), ("bad key", "x")]),
+            None,
+        )
         .unwrap_err();
     assert!(matches!(error, EditError::InvalidKey { .. }), "{error:?}");
     assert_eq!(doc.to_text(), text);
     let error = doc
-        .set_done(0, true, &attrs(&[("status", "two\nlines")]))
+        .set_done(0, true, &attrs(&[("status", "two\nlines")]), None)
         .unwrap_err();
     assert!(matches!(error, EditError::Multiline), "{error:?}");
     assert_eq!(doc.to_text(), text);

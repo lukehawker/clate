@@ -309,6 +309,19 @@ and the status bar says what changed. One `u` undoes the tick and the
 fields together. Databases clate adds to your config have these two lines
 already, commented out: press `,` and take out the `#`.
 
+To move done items out of the way, set
+[`archive`](config.md#archiving-ticked-items) too, which is also there,
+commented out:
+
+```yaml
+    archive: Archive
+```
+
+Ticking an item then moves it under an `## Archive` heading at the end of
+the file, under a heading named after the section it was in, like
+`### Website`. Unticking it moves it back to that section. The selection
+stays where it was, so you can tick one item after another.
+
 **The `section` column** opens a list of the file's headings, indented by
 level, with the item's own heading marked:
 

@@ -67,6 +67,7 @@ databases:
       status: done
     when_undone:           # and when you untick it ("" removes a field)
       status: todo
+    # archive: Archive     # remove the # to move ticked items under an Archive heading, and back
 
     views:
       - name: All
