@@ -6,7 +6,7 @@
 use jiff::civil::Date;
 
 use crate::config::{
-    BUILT_IN_FIELDS, Config, Database, FILE_FIELD, FieldConfig, SelectOption, allowed,
+    BUILT_IN_FIELDS, Config, Database, FILE_FIELD, FieldConfig, SelectOption, TypeConfig, allowed,
 };
 use crate::dates::{DATE_HELP, DateExpr, parse_date};
 use crate::model::Item;
@@ -43,6 +43,35 @@ pub enum Kind {
         strict: bool,
         separator: String,
     },
+    /// A short ID. `repeated` are the IDs that more than one item has,
+    /// sorted, which are shown as mistakes.
+    Id {
+        repeated: Vec<String>,
+    },
+}
+
+/// The characters IDs are made of: lowercase letters and digits, without
+/// ones that look alike (`0` and `o`, `1`, `i` and `l`).
+const ID_CHARS: &[u8] = b"23456789abcdefghjkmnpqrstuvwxyz";
+
+/// How many characters an ID has.
+const ID_LENGTH: usize = 6;
+
+/// A new ID, like `t7k2m9`, that isn't `taken`. After a thousand taken
+/// ones in a row it gives up and returns the last, which then shows as a
+/// mistake, rather than trying for ever.
+pub fn new_id(taken: impl Fn(&str) -> bool) -> String {
+    let mut rng = fastrand::Rng::new();
+    let mut id = String::new();
+    for _ in 0..1000 {
+        id = (0..ID_LENGTH)
+            .map(|_| char::from(ID_CHARS[rng.usize(..ID_CHARS.len())]))
+            .collect();
+        if !taken(&id) {
+            break;
+        }
+    }
+    id
 }
 
 /// A field's value in an item.
@@ -108,18 +137,46 @@ impl Fields {
     pub fn resolve(config: &Config, db: &Database, items: &[Item]) -> Fields {
         let glob = db.source.is_glob();
         let built_in = |name: &str| BUILT_IN_FIELDS.contains(&name) || (glob && name == FILE_FIELD);
+        let type_field = config.type_field.as_str();
+        // The types the items have, in the order of `types`.
+        let used: Vec<&TypeConfig> = config
+            .types
+            .iter()
+            .filter(|(name, _)| {
+                items.iter().any(|i| {
+                    i.value(type_field)
+                        .is_some_and(|v| v.trim().eq_ignore_ascii_case(name))
+                })
+            })
+            .map(|(_, t)| t)
+            .collect();
+        // A field's settings: the database's own, or the first type's.
+        let settings = |name: &str| {
+            db.fields
+                .get(name)
+                .or_else(|| used.iter().find_map(|t| t.fields.get(name)))
+        };
+
         let mut names: Vec<String> = BUILT_IN_FIELDS[..2].iter().map(|s| s.to_string()).collect();
+        let mut add = |name: &str| {
+            if !names.iter().any(|n| n == name) && !built_in(name) {
+                names.push(name.to_string());
+            }
+        };
         for name in db.fields.keys() {
-            if !names.contains(name) && !built_in(name) {
-                names.push(name.clone());
-            }
+            add(name);
         }
-        for item in items {
-            for attr in &item.attrs {
-                if !names.contains(&attr.key) && !built_in(&attr.key) {
-                    names.push(attr.key.clone());
-                }
-            }
+        // With types to choose from, the type field is there to set, but
+        // hidden until an item has a type.
+        let typed = items.iter().any(|i| i.attr(type_field).is_some());
+        if typed || !config.types.is_empty() {
+            add(type_field);
+        }
+        for name in used.iter().flat_map(|t| t.fields.keys()) {
+            add(name);
+        }
+        for attr in items.iter().flat_map(|i| &i.attrs) {
+            add(&attr.key);
         }
         names.push("section".to_string());
         if glob {
@@ -129,9 +186,22 @@ impl Fields {
         let list = names
             .into_iter()
             .map(|name| {
-                let field_config = db.fields.get(&name);
+                let field_config = settings(&name);
                 let kind = if glob && name == FILE_FIELD {
                     Kind::File
+                } else if name == type_field && field_config.is_none() && !config.types.is_empty() {
+                    // The types to choose from, and other values too.
+                    Kind::Select {
+                        options: config
+                            .types
+                            .keys()
+                            .map(|value| SelectOption {
+                                value: value.clone(),
+                                color: None,
+                            })
+                            .collect(),
+                        strict: false,
+                    }
                 } else {
                     kind_for(&name, field_config, config, items)
                 };
@@ -140,8 +210,12 @@ impl Fields {
                         .and_then(FieldConfig::label)
                         .map_or_else(|| name.clone(), str::to_string),
                     width: field_config.and_then(FieldConfig::width),
-                    hidden: field_config.is_some_and(FieldConfig::hidden),
-                    default: field_config
+                    hidden: field_config.map_or(name == type_field && !typed, FieldConfig::hidden),
+                    // A type's defaults are for items of the type, given
+                    // when the type is set, not for every new item.
+                    default: db
+                        .fields
+                        .get(&name)
                         .and_then(FieldConfig::default_value)
                         .map(str::to_string),
                     declared: field_config.is_some() || built_in(&name),
@@ -151,6 +225,28 @@ impl Fields {
             })
             .collect();
         Fields { list }
+    }
+
+    /// The fields of one type, as a database whose items all had it would
+    /// have them. `None` if there's no type called `name`.
+    pub fn of_type(config: &Config, name: &str) -> Option<Fields> {
+        let (_, item_type) = config.type_named(name)?;
+        let list = item_type
+            .fields
+            .iter()
+            .map(|(name, field_config)| Field {
+                label: field_config
+                    .label()
+                    .map_or_else(|| name.clone(), str::to_string),
+                width: field_config.width(),
+                hidden: field_config.hidden(),
+                default: field_config.default_value().map(str::to_string),
+                declared: true,
+                kind: kind_for(name, Some(field_config), config, &[]),
+                name: name.clone(),
+            })
+            .collect();
+        Some(Fields { list })
     }
 
     pub fn get(&self, name: &str) -> Option<&Field> {
@@ -208,6 +304,18 @@ fn kind_for(name: &str, field: Option<&FieldConfig>, config: &Config, items: &[I
             strict: f.strict,
             separator: f.separator.clone(),
         },
+        Some(FieldConfig::Id(_)) => {
+            let mut seen = std::collections::HashSet::new();
+            let mut repeated: Vec<String> = items
+                .iter()
+                .filter_map(|i| i.value(name))
+                .filter(|v| !v.is_empty() && !seen.insert(*v))
+                .map(str::to_string)
+                .collect();
+            repeated.sort();
+            repeated.dedup();
+            Kind::Id { repeated }
+        }
         Some(FieldConfig::Auto(_)) | None => guess(name, config, items),
     }
 }
@@ -290,6 +398,13 @@ impl Field {
             Kind::Title | Kind::Section { .. } | Kind::File | Kind::Text => {
                 Value::Text(raw.to_string())
             }
+            Kind::Id { repeated } => {
+                if repeated.binary_search_by(|r| r.as_str().cmp(raw)).is_ok() {
+                    invalid()
+                } else {
+                    Value::Text(raw.to_string())
+                }
+            }
             Kind::Number { .. } => parse_number(raw).map_or_else(invalid, Value::Number),
             Kind::Date { .. } => parse_date(raw).map_or_else(invalid, Value::Date),
             Kind::Bool | Kind::Done => parse_bool(raw).map_or_else(invalid, Value::Bool),
@@ -370,7 +485,7 @@ impl Field {
             return Ok(String::new());
         }
         match &self.kind {
-            Kind::Title | Kind::Text => Ok(text.to_string()),
+            Kind::Title | Kind::Text | Kind::Id { .. } => Ok(text.to_string()),
             Kind::Section { .. } => Err(InputError::new(
                 format!("`{}` can't be edited", self.name),
                 Some("it comes from the heading above the item".to_string()),

@@ -56,6 +56,7 @@ fn type_name(field: &Field) -> &'static str {
         Kind::Section { .. } => "section",
         Kind::File => "file",
         Kind::Text => "text",
+        Kind::Id { .. } => "id",
         Kind::Number { .. } => "number",
         Kind::Date { .. } => "date",
         Kind::Bool => "bool",

@@ -142,6 +142,8 @@ its lines, keeping the indent:
 | `keys` | | The key for every action. See [`keys`](#keys). |
 | `home` | | The start screen. See [`home`](#home). |
 | `defaults` | | What every database, field and view starts from. See [`defaults`](#defaults). |
+| `types` | none | Types of item, like `task`, with the fields an item of the type has. See [Item types](#item-types). |
+| `type_field` | `type` | The attribute that says what type an item is, as in `type:: task`. |
 | `databases` | none | Your databases, by name. See [`databases`](#databases). |
 
 ## `syntax`
@@ -517,6 +519,7 @@ The built-in fields accept `label`, `width` and `hidden`, and nothing else.
 | `bool` | `true` or `false` | |
 | `select` | one value | `options`, `strict` |
 | `multi` | `a, b, c` | `options`, `strict`, `separator` |
+| `id` | `t7k2m9` | No `default`: see below. |
 
 `select` and `multi` settings:
 
@@ -529,6 +532,78 @@ The built-in fields accept `label`, `width` and `hidden`, and nothing else.
 A value that doesn't fit its field's type, like `cost:: lots` in a number
 field, is shown in the theme's `warning` colour, sorts after the values
 that fit, and can't be typed in the app.
+
+**`id` fields** hold a short ID, like `t7k2m9`: six lowercase letters and
+digits, leaving out ones that look alike (`0`, `1`, `i`, `l`, `o`). clate
+writes a new one, unused anywhere in the database, when an item is added
+to a database with an `id` field, or gets an [item type](#item-types) that
+has one. After that it never changes it, so you can use it to refer to the
+item. You can still edit it, or write your own. An ID that two items in the
+database have is shown in the `warning` colour.
+
+---
+
+## Item types
+
+A type of item, like `task` or `meeting`, is a set of fields that items of
+that type have. An item's type is its `type` attribute:
+
+```markdown
+- Fix booking form type:: task
+```
+
+Types are set at the top level of the config, and their fields are written
+like a database's [fields](#fields):
+
+```yaml
+types:
+  task:
+    fields:
+      status: { type: select, options: [todo, doing, done], default: todo }
+      due:    { type: date, default: +7d }
+  meeting:
+    fields:
+      date:   { type: date, default: today }
+      people: { type: multi }
+```
+
+When you set an item's type in clate, it gets the type's fields that have
+a `default` and that it doesn't have yet, in the same edit, and the status
+bar says what was added. On 28 November, giving `- Fix booking form` the
+type `task` makes it:
+
+```markdown
+- Fix booking form type:: task status:: todo due:: 2026-12-05
+```
+
+- The `type` column offers the types in a list, and takes other values
+  too. Until an item has a type, the column is hidden: add a type to an
+  item with `a` (add field), or show the column with `c`. A board grouped
+  by `type` has a column for each type, and moving a card to one sets its
+  type.
+- A new item gets its type's defaults too, when it gets a type from the
+  view's filter (like a view with `filter: { type: task }`) or from the
+  board column it's added in. Other new items don't get them.
+- Fields without a default aren't written, but they show as columns for
+  items of the type, ready to fill in.
+- Changing an item's type adds the new type's defaults, and keeps every
+  field it has.
+- A type's [`id` fields](#types) get a new ID instead of a default, once:
+  changing the type keeps the ID the item has.
+- Nothing is written when a file is opened: an item you give a type in
+  another editor shows its type's columns, and gets its defaults only when
+  you set its type in clate.
+- Type names match in any case, so `type:: Task` is a `task`.
+- A database's columns include the fields of every type its items have. If
+  the database's own `fields` have the same field, those settings win, and
+  if two types have it, the type listed first wins.
+
+| Setting | What it is |
+|---|---|
+| `fields` | The type's fields, by attribute name, with the same settings as a database's fields. `title`, `done`, `section`, `file` and the type field itself can't be among them. |
+
+If you use `type::` for something else already, `type_field` changes the
+attribute that holds the type: with `type_field: kind`, it's `kind:: task`.
 
 ---
 

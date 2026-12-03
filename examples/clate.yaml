@@ -37,6 +37,14 @@ home:                      # the start screen, when clate is run without a file
 # defaults:                # what every database, field and view starts from
 #   date: { format: "%d %b" }
 
+# Types of item. An item with `type:: meeting` shows these fields as columns,
+# and when you set its type in clate, the ones with a default are added.
+types:
+  meeting:
+    fields:
+      date: { type: date, default: today }
+      people: { type: multi }
+
 databases:
   projects:
     source: sample.md      # relative to this file

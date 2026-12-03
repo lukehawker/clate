@@ -73,8 +73,24 @@ pub struct Config {
     pub keys: Keys,
     pub home: Home,
     pub defaults: Defaults,
+    /// Types of item, by name. An item's type is the value of its
+    /// `type_field` attribute, like `type:: task`.
+    pub types: IndexMap<String, TypeConfig>,
+    /// The attribute that holds an item's type.
+    pub type_field: String,
     /// Databases, by name. Each one shows the list items of a Markdown file.
     pub databases: IndexMap<String, Database>,
+}
+
+/// A type of item, like `task`: fields that items of the type have.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TypeConfig {
+    /// The type's fields, by attribute name. They show as columns for items
+    /// of the type, and when an item's type is set in clate, the ones with
+    /// a `default` are added to it. A database's own `fields` win over
+    /// these, and so does a type listed before this one.
+    pub fields: IndexMap<String, FieldConfig>,
 }
 
 /// The start screen, shown when clate is run without a file. It lists the
@@ -466,10 +482,12 @@ pub enum FieldType {
     Bool,
     Select,
     Multi,
+    /// A short ID that clate writes once, unique in the database.
+    Id,
 }
 
 impl FieldType {
-    pub const ALL: [FieldType; 7] = [
+    pub const ALL: [FieldType; 8] = [
         FieldType::Auto,
         FieldType::Text,
         FieldType::Number,
@@ -477,6 +495,7 @@ impl FieldType {
         FieldType::Bool,
         FieldType::Select,
         FieldType::Multi,
+        FieldType::Id,
     ];
 
     pub fn name(self) -> &'static str {
@@ -488,6 +507,7 @@ impl FieldType {
             FieldType::Bool => "bool",
             FieldType::Select => "select",
             FieldType::Multi => "multi",
+            FieldType::Id => "id",
         }
     }
 }
@@ -504,6 +524,22 @@ pub enum FieldConfig {
     Bool(BoolField),
     Select(SelectField),
     Multi(MultiField),
+    Id(IdField),
+}
+
+/// A short ID, like `t7k2m9`: six lowercase letters and digits, without
+/// ones that look alike. clate writes a new one when an item gets a type
+/// with this field, or is added to a database with it, and never changes
+/// it after. An ID that two items have is shown as a mistake.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct IdField {
+    /// The column header. The field's name if not set.
+    pub label: Option<String>,
+    /// The column width. Fits the values if not set.
+    pub width: Option<u16>,
+    /// Don't show the field unless a view lists it.
+    pub hidden: bool,
 }
 
 /// A field whose type is guessed from its values: `YYYY-MM-DD` is a date, a
@@ -644,6 +680,7 @@ impl FieldConfig {
             FieldConfig::Bool(_) => FieldType::Bool,
             FieldConfig::Select(_) => FieldType::Select,
             FieldConfig::Multi(_) => FieldType::Multi,
+            FieldConfig::Id(_) => FieldType::Id,
         }
     }
 
@@ -656,6 +693,7 @@ impl FieldConfig {
             FieldConfig::Bool(f) => f.label.as_deref(),
             FieldConfig::Select(f) => f.label.as_deref(),
             FieldConfig::Multi(f) => f.label.as_deref(),
+            FieldConfig::Id(f) => f.label.as_deref(),
         }
     }
 
@@ -668,6 +706,7 @@ impl FieldConfig {
             FieldConfig::Bool(f) => f.width,
             FieldConfig::Select(f) => f.width,
             FieldConfig::Multi(f) => f.width,
+            FieldConfig::Id(f) => f.width,
         }
     }
 
@@ -680,6 +719,7 @@ impl FieldConfig {
             FieldConfig::Bool(f) => f.hidden,
             FieldConfig::Select(f) => f.hidden,
             FieldConfig::Multi(f) => f.hidden,
+            FieldConfig::Id(f) => f.hidden,
         }
     }
 
@@ -692,6 +732,7 @@ impl FieldConfig {
             FieldConfig::Bool(f) => f.default.as_deref(),
             FieldConfig::Select(f) => f.default.as_deref(),
             FieldConfig::Multi(f) => f.default.as_deref(),
+            FieldConfig::Id(_) => None,
         }
     }
 }
@@ -803,6 +844,15 @@ pub struct SortKey {
 }
 
 impl Config {
+    /// The type called `name`, in any case.
+    pub fn type_named(&self, name: &str) -> Option<(&str, &TypeConfig)> {
+        let name = name.trim();
+        self.types
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case(name))
+            .map(|(k, t)| (k.as_str(), t))
+    }
+
     /// The database to open for a Markdown file: the first one whose source
     /// is that file, or else the first whose glob matches it, with only that
     /// file as its source. If there's none, one with the default settings,

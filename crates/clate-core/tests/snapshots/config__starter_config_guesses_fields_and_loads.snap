@@ -24,6 +24,15 @@ expression: yaml
 #     when_undone: { status: todo, completed: "" }    # and untick it
 #     archive: Archive                                # move ticked items under this heading, and back
 
+# Types of item. Setting an item's type (type:: task) in clate adds the
+# type's fields that have a default:
+# types:
+#   task:
+#     fields:
+#       id: { type: id }    # a short ID like t7k2m9, written once
+#       status: { type: select, options: [todo, doing, done], default: todo }
+#       due: { type: date, default: +7d }
+
 # A database, with the settings you're most likely to want:
 # databases:
 #   tasks:

@@ -37,6 +37,17 @@
     "defaults": {
       "$ref": "#/$defs/Defaults"
     },
+    "types": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/TypeConfig"
+      },
+      "description": "Types of item, by name. An item's type is the value of its\n`type_field` attribute, like `type:: task`."
+    },
+    "type_field": {
+      "type": "string",
+      "description": "The attribute that holds an item's type."
+    },
     "databases": {
       "type": "object",
       "additionalProperties": {
@@ -920,6 +931,38 @@
             }
           },
           "description": "Several options, written `a, b, c`."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "id"
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The column header. The field's name if not set."
+            },
+            "width": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint16",
+              "minimum": 0,
+              "maximum": 65535,
+              "description": "The column width. Fits the values if not set."
+            },
+            "hidden": {
+              "type": "boolean",
+              "description": "Don't show the field unless a view lists it."
+            }
+          },
+          "description": "A short ID, like `t7k2m9`: six lowercase letters and digits, without\nones that look alike. clate writes a new one when an item gets a type\nwith this field, or is added to a database with it, and never changes\nit after. An ID that two items have is shown as a mistake."
         }
       ]
     },
@@ -1285,6 +1328,11 @@
           "type": "string",
           "const": "auto",
           "description": "Guessed from the values in the file."
+        },
+        {
+          "type": "string",
+          "const": "id",
+          "description": "A short ID that clate writes once, unique in the database."
         }
       ]
     },
@@ -1396,6 +1444,20 @@
         }
       },
       "description": "What every board view starts with."
+    },
+    "TypeConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fields": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/FieldConfig"
+          },
+          "description": "The type's fields, by attribute name. They show as columns for items\nof the type, and when an item's type is set in clate, the ones with\na `default` are added to it. A database's own `fields` win over\nthese, and so does a type listed before this one."
+        }
+      },
+      "description": "A type of item, like `task`: fields that items of the type have."
     },
     "Database": {
       "type": "object",

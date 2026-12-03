@@ -294,6 +294,11 @@ value. `strict` fields only offer their options.
 turns the selected value on or off, and Enter saves them all. "Other…" adds
 a value that isn't in the list.
 
+**The `type` column**, if your config has [item types](config.md#item-types),
+offers the types in a list. Choosing one also adds the type's fields that
+have a default, like `status:: todo`, and the status bar says which. Before
+any item has a type, the column is hidden: press `a` and choose `type`.
+
 **The `done` column** is checked or unchecked by Enter. `space` does the
 same from any column. An item without a checkbox gets one. To set fields
 when you tick an item as well, like `status:: done` and the date it was

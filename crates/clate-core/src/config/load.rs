@@ -382,6 +382,11 @@ fn apply_templates(tree: &mut Node) {
     if let Some(db) = tree.at_mut(&["defaults", "database"]) {
         apply_to_contents(db, &defaults);
     }
+    if let Some(types) = tree.get_mut("types").and_then(Node::as_map_mut) {
+        for entry in types.values_mut() {
+            apply_to_contents(&mut entry.value, &defaults);
+        }
+    }
     let Some(databases) = tree.get_mut("databases").and_then(Node::as_map_mut) else {
         return;
     };
@@ -493,6 +498,65 @@ fn check(
         ));
     }
 
+    // The attribute that holds an item's type, and each type's name and
+    // fields.
+    let type_field = config.type_field.as_str();
+    if let Some((problem, help)) = field_name_problem(type_field) {
+        return Err(fail(key_path(&["type_field"]), problem, help));
+    }
+    if BUILT_IN_FIELDS.contains(&type_field) || type_field == FILE_FIELD {
+        return Err(fail(
+            key_path(&["type_field"]),
+            format!("`{type_field}` is a built-in field, so it can't hold an item's type"),
+            Some("use a name of your own, like `type` or `kind`".to_string()),
+        ));
+    }
+    let separator = config.syntax.separator.as_str();
+    for (name, item_type) in &config.types {
+        if name.trim().is_empty()
+            || name.trim() != name
+            || name.contains(['\n', '\r'])
+            || name.contains(separator)
+        {
+            return Err(fail(
+                key_path(&["types", name]),
+                format!("`{name}` can't be a type name"),
+                Some(format!(
+                    "a type's name is written as `{type_field}{separator} <name>`, so it needs some text, and can't contain `{separator}` or a line break"
+                )),
+            ));
+        }
+        for (field, field_config) in &item_type.fields {
+            let path = key_path(&["types", name, "fields", field]);
+            let sub = |key: &str| {
+                let mut p = path.clone();
+                p.push(Seg::Key(key.to_string()));
+                p
+            };
+            if let Some((problem, help)) = field_name_problem(field) {
+                return Err(fail(path, problem, help));
+            }
+            if BUILT_IN_FIELDS.contains(&field.as_str()) || field == FILE_FIELD {
+                return Err(fail(
+                    path,
+                    format!("`{field}` is a built-in field, so a type can't set it"),
+                    Some("a type's fields are attributes, like `status`".to_string()),
+                ));
+            }
+            if field == type_field {
+                return Err(fail(
+                    path,
+                    format!("`{field}` holds the type itself, so a type can't set it"),
+                    Some(
+                        "`type_field` is the attribute that says what type an item is".to_string(),
+                    ),
+                ));
+            }
+            check_field(field_config)
+                .map_err(|(key, problem, help)| fail(sub(key), problem, help))?;
+        }
+    }
+
     for (db_name, db) in &config.databases {
         for (field, field_config) in &db.fields {
             let path = key_path(&["databases", db_name, "fields", field]);
@@ -501,22 +565,8 @@ fn check(
                 p.push(Seg::Key(key.to_string()));
                 p
             };
-            if RESERVED_NAMES.contains(&field.as_str()) {
-                return Err(fail(
-                    path,
-                    format!("`{field}` can't be a field name"),
-                    Some("`any`, `all` and `none` combine conditions in filters".to_string()),
-                ));
-            }
-            if !is_valid_key(field) {
-                return Err(fail(
-                    path,
-                    format!("`{field}` can't be a field name"),
-                    Some(
-                        "names start with a letter and contain only letters, digits, `_` and `-`"
-                            .to_string(),
-                    ),
-                ));
+            if let Some((problem, help)) = field_name_problem(field) {
+                return Err(fail(path, problem, help));
             }
             let built_in = BUILT_IN_FIELDS.contains(&field.as_str())
                 || (field == FILE_FIELD && db.source.is_glob());
@@ -725,6 +775,21 @@ fn check(
     Ok(config)
 }
 
+/// Why `name` can't be a field name, with help, if it can't.
+fn field_name_problem(name: &str) -> Option<(String, Option<String>)> {
+    let help = if RESERVED_NAMES.contains(&name) {
+        "`any`, `all` and `none` combine conditions in filters"
+    } else if !is_valid_key(name) {
+        "names start with a letter and contain only letters, digits, `_` and `-`"
+    } else {
+        return None;
+    };
+    Some((
+        format!("`{name}` can't be a field name"),
+        Some(help.to_string()),
+    ))
+}
+
 /// Check a field's settings. On failure: the setting, the problem and help.
 fn check_field(field: &FieldConfig) -> Result<(), (&'static str, String, Option<String>)> {
     match field {
@@ -802,7 +867,7 @@ fn check_field(field: &FieldConfig) -> Result<(), (&'static str, String, Option<
                 }
             }
         }
-        FieldConfig::Auto(_) | FieldConfig::Text(_) => {}
+        FieldConfig::Auto(_) | FieldConfig::Text(_) | FieldConfig::Id(_) => {}
     }
     Ok(())
 }

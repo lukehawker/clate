@@ -315,6 +315,7 @@ dependencies = [
 name = "clate-core"
 version = "0.1.0"
 dependencies = [
+ "fastrand",
  "globset",
  "ignore",
  "indexmap",

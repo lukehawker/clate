@@ -11,5 +11,5 @@ clate::config::invalid
    ·               ──┬──
    ·                 ╰── unknown value `selct`
    ╰────
-  help: allowed values: `auto`, `text`, `number`, `date`, `bool`, `select`, `multi`. Did you mean
-        `select`?
+  help: allowed values: `auto`, `text`, `number`, `date`, `bool`, `select`, `multi`, `id`. Did you
+        mean `select`?

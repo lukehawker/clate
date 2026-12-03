@@ -6,11 +6,11 @@
 
 use clate_core::collection::FileDoc;
 use clate_core::config::{
-    BUILT_IN_FIELDS, FILE_FIELD, Filter, NewItemCheckbox, NewItemPlace, RESERVED_NAMES,
-    SourceFiles, ViewConfig,
+    BUILT_IN_FIELDS, FILE_FIELD, FieldConfig, Filter, NewItemCheckbox, NewItemPlace,
+    RESERVED_NAMES, SourceFiles, ViewConfig,
 };
 use clate_core::discover::Glob;
-use clate_core::fields::{Field, Kind};
+use clate_core::fields::{Field, Kind, new_id};
 use clate_core::parser::is_valid_key;
 use clate_core::query::GroupChange;
 use clate_core::writer::{Archive, EditError, InsertAt, MoveTo};
@@ -222,6 +222,14 @@ impl App {
         self.apply_in(what, file, |d| edit(d, index))
     }
 
+    /// Whether any item in the database has this value, in any field: for
+    /// new IDs, which mustn't be.
+    fn value_used(&self, value: &str) -> bool {
+        self.items()
+            .iter()
+            .any(|i| i.attrs.iter().any(|a| a.value == value))
+    }
+
     /// The headings of the file an item is in.
     fn headings_of(&self, item: usize) -> Vec<clate_core::Heading> {
         self.docs
@@ -264,7 +272,14 @@ impl App {
         };
         let (line, title) = (it.line, it.title.clone());
         let current = it.value(name).map(str::to_string);
+        let has: Vec<String> = it
+            .attrs
+            .iter()
+            .filter(|a| !a.value.is_empty())
+            .map(|a| a.key.clone())
+            .collect();
         let field = self.fields.get(name).cloned();
+        let mut message = None;
         let label = field
             .as_ref()
             .map_or_else(|| name.to_string(), |f| f.label.clone());
@@ -296,14 +311,31 @@ impl App {
                 if current.as_deref() == Some(value.as_str()) {
                     return Ok(());
                 }
+                // Giving an item a type adds the type's fields with a
+                // default, that it doesn't have yet.
+                let mut attrs = vec![(name.to_string(), value.clone())];
+                if name == self.config().type_field {
+                    let have = |field: &str| has.iter().any(|h| h == field);
+                    let taken = |id: &str| self.value_used(id);
+                    let added =
+                        query::type_defaults(self.config(), &value, have, taken, self.today);
+                    if !added.is_empty() {
+                        let list: Vec<String> =
+                            added.iter().map(|(k, v)| format!("{k} {v}")).collect();
+                        message = Some(format!("“{title}” is a {value} now: {}.", list.join(", ")));
+                    }
+                    attrs.extend(added);
+                }
                 let what = what.unwrap_or_else(|| format!("set {label} of “{title}”"));
                 self.apply(what, item, |d, i| {
-                    d.set_attr(i, name, &value).map(|()| Some(line))
+                    d.set_attrs(i, &attrs).map(|()| Some(line))
                 })?
             }
         };
         if !visible {
             self.note_hidden(&title);
+        } else if let Some(message) = message {
+            self.info(&message);
         }
         Ok(())
     }
@@ -484,6 +516,24 @@ impl App {
         let mut new = query::new_item(&self.fields, &filters, title, checkbox, self.today);
         if let Some((name, value)) = &group {
             self.put_in_group(&mut new, name, value.as_deref());
+        }
+        // A new ID for each of the database's own ID fields.
+        for (name, field) in &self.db.fields {
+            if matches!(field, FieldConfig::Id(_)) && !new.attrs.iter().any(|(k, _)| k == name) {
+                new.attrs
+                    .push((name.clone(), new_id(|id| self.value_used(id))));
+            }
+        }
+        let position = |name: &str| self.fields.iter().position(|f| f.name == name);
+        new.attrs
+            .sort_by_key(|(name, _)| position(name).unwrap_or(usize::MAX));
+        // A new item of a type gets the type's defaults.
+        let type_field = &self.config().type_field;
+        if let Some((_, item_type)) = new.attrs.iter().find(|(k, _)| k == type_field) {
+            let have = |field: &str| new.attrs.iter().any(|(k, _)| k == field);
+            let taken = |id: &str| self.value_used(id);
+            let added = query::type_defaults(self.config(), item_type, have, taken, self.today);
+            new.attrs.extend(added);
         }
 
         let mut added = None;

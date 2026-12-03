@@ -1216,6 +1216,101 @@ fn archive_mistakes_point_to_the_value() {
     }
 }
 
+// ---- types -------------------------------------------------------------------
+
+const TYPES: &str = "\
+types:
+  task:
+    fields:
+      status: { type: select, options: [todo, doing, done], default: todo }
+      due: { type: date, default: +7d }
+      notes: { type: text }
+  meeting:
+    fields:
+      date: { type: date, default: today }
+";
+
+#[test]
+fn types_are_read_with_their_fields() {
+    let loaded = load_project(TYPES).unwrap();
+    let types = &loaded.config.types;
+    let names: Vec<&str> = types.keys().map(String::as_str).collect();
+    assert_eq!(names, ["task", "meeting"]);
+    let fields: Vec<&str> = types["task"].fields.keys().map(String::as_str).collect();
+    assert_eq!(fields, ["status", "due", "notes"]);
+    // `defaults.select` fills in what the field doesn't set.
+    match &types["task"].fields["status"] {
+        config::FieldConfig::Select(select) => assert!(!select.strict),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(loaded.config.type_field, "type");
+}
+
+#[test]
+fn there_are_no_types_unless_theyre_set() {
+    let loaded = load_project("version: 1\n").unwrap();
+    assert!(loaded.config.types.is_empty());
+}
+
+#[test]
+fn type_mistakes_point_to_the_setting() {
+    for (yaml, setting, says) in [
+        (
+            "types: { task: { fields: { done: { type: bool } } } }",
+            "types.task.fields.done",
+            "built-in",
+        ),
+        (
+            "types: { task: { fields: { type: { type: text } } } }",
+            "types.task.fields.type",
+            "the type itself",
+        ),
+        (
+            "types: { task: { fields: { \"two words\": {} } } }",
+            "types.task.fields.two words",
+            "can't be a field name",
+        ),
+        (
+            "types: { task: { fields: { s: { type: select, strict: true, options: [a], default: b } } } }",
+            "types.task.fields.s.default",
+            "isn't one of the options",
+        ),
+        (
+            "types: { \"a:: b\": { fields: {} } }",
+            "types.a:: b",
+            "can't be a type name",
+        ),
+        (
+            "types: { task: { colour: red } }",
+            "types.task.colour",
+            "unknown setting",
+        ),
+        (
+            "type_field: \"two words\"",
+            "type_field",
+            "can't be a field name",
+        ),
+        ("type_field: done", "type_field", "built-in"),
+    ] {
+        let error = load_project(yaml).unwrap_err();
+        assert_eq!(error.setting(), Some(setting), "{yaml}");
+        assert!(error.to_string().contains(says), "{yaml}: {error}");
+    }
+}
+
+#[test]
+fn id_fields_load_and_have_no_default() {
+    let loaded = load_project("types: { task: { fields: { id: { type: id } } } }").unwrap();
+    assert!(matches!(
+        loaded.config.types["task"].fields["id"],
+        config::FieldConfig::Id(_)
+    ));
+    let error =
+        load_project("types: { task: { fields: { id: { type: id, default: x } } } }").unwrap_err();
+    assert_eq!(error.setting(), Some("types.task.fields.id.default"));
+    assert!(error.to_string().contains("unknown setting"), "{error}");
+}
+
 // ---- writing things more than one way, and YAML mistakes -----------------
 
 #[test]

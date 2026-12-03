@@ -188,5 +188,18 @@ defaults:
     hide_empty_groups: false
     column_width: 26       # characters
 
+# Types of item, by name, like `task` or `meeting`. An item's type is the
+# value of its `type_field` attribute, like `type:: task`. Its type's fields
+# show as columns, and when you set an item's type in clate, the fields with
+# a `default` are added to it. For example:
+#
+#   types:
+#     task:
+#       fields:
+#         status: { type: select, options: [todo, doing, done], default: todo }
+#         due: { type: date }
+types: {}
+type_field: type           # the attribute that holds an item's type
+
 # Databases, by name. See examples/clate.yaml.
 databases: {}

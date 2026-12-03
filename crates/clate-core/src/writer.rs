@@ -278,6 +278,21 @@ impl Document {
         Ok(done)
     }
 
+    /// Set several attributes as one edit: all of them are written, or none.
+    /// An empty value removes the attribute, if the item has it.
+    pub fn set_attrs(&mut self, index: usize, attrs: &[(String, String)]) -> Result<(), EditError> {
+        let mut doc = self.clone();
+        for (key, value) in attrs {
+            if !value.trim().is_empty() {
+                doc.set_attr(index, key, value)?;
+            } else if doc.item(index)?.attrs.iter().any(|a| &a.key == key) {
+                doc.remove_attr(index, key)?;
+            }
+        }
+        *self = doc;
+        Ok(())
+    }
+
     /// Tick or untick an item, adding a checkbox if it has none, and set
     /// attributes with it, as one edit: all of it is written, or none of it.
     /// An empty value removes the attribute, if the item has it. With an
@@ -295,13 +310,7 @@ impl Document {
         if doc.item(index)?.is_done() != done {
             doc.toggle_done(index)?;
         }
-        for (key, value) in attrs {
-            if !value.trim().is_empty() {
-                doc.set_attr(index, key, value)?;
-            } else if doc.item(index)?.attrs.iter().any(|a| &a.key == key) {
-                doc.remove_attr(index, key)?;
-            }
-        }
+        doc.set_attrs(index, attrs)?;
         let index = match archive {
             Some(archive) => doc.file_in_archive(index, archive)?,
             None => Some(index),
