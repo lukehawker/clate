@@ -614,7 +614,10 @@ fn titles_show_their_formatting_without_the_marks() {
     let text = screen(&app, 60, 6);
     assert!(text.contains("Fix the booking form now ¶"), "{text}");
     assert!(text.contains("old task"), "{text}");
-    assert!(!text.contains("**") && !text.contains("~~") && !text.contains("]("), "{text}");
+    assert!(
+        !text.contains("**") && !text.contains("~~") && !text.contains("]("),
+        "{text}"
+    );
 }
 
 #[test]
@@ -639,10 +642,7 @@ fn a_file_without_tasks_or_fields_says_so_and_can_show_every_item() {
 
 #[test]
 fn a_set_up_database_keeps_its_own_rows() {
-    let (_dir, mut app) = app_for(
-        "- plain\n",
-        "databases:\n  todo:\n    source: todo.md\n",
-    );
+    let (_dir, mut app) = app_for("- plain\n", "databases:\n  todo:\n    source: todo.md\n");
     assert_eq!(app.rows.len(), 1, "`syntax.rows` is top-level");
     app.update(Action::ShowAllItems);
     assert_eq!(app.rows.len(), 1);
