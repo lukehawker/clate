@@ -88,7 +88,12 @@ pub fn runs(text: &str) -> Vec<Run> {
             i += inner.0.len() + 4;
             continue;
         }
-        if let Some((shown, len)) = link(rest) {
+        // An image shows its alt text, like a link.
+        let image = rest
+            .strip_prefix('!')
+            .and_then(link)
+            .map(|(s, l)| (s, l + 1));
+        if let Some((shown, len)) = image.or_else(|| link(rest)) {
             let run = Run {
                 link: true,
                 ..style.clone()

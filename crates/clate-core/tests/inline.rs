@@ -80,3 +80,18 @@ fn marks_that_arent_formatting_are_kept() {
     }
     assert_eq!(plain(r"not \*italic\*"), "not *italic*");
 }
+
+#[test]
+fn images_show_their_alt_text() {
+    assert_eq!(
+        runs("See ![the board](board.png) here"),
+        [
+            run("See "),
+            Run {
+                link: true,
+                ..run("the board")
+            },
+            run(" here"),
+        ]
+    );
+}

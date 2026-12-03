@@ -861,7 +861,7 @@ differently: `help: "?"`, `edit_config: ","`.
 | `columns` | `c` | Show or hide columns, or on a board, choose the fields on cards, until you quit. |
 | `expand` | `z` | In a table, show the selected cell's whole value in a pop-up, for one that's cut short with `…`. On an [entry](#entries), show its text. |
 | `toggle_pane` | `p` | Show or hide the [reading pane](#pane). |
-| `toggle_page` | `r` | Read the file as a page: headings, lists and formatting without the Markdown marks. Again to go back to the table or board. A file with no tasks or fields opens this way. |
+| `toggle_page` | `r` | Read the file as a page, with its Markdown rendered: headings, lists, tables, code and formatting without the marks. Again to go back to the table or board. A file with no tasks or fields opens this way. |
 | `show_all_items` | `A` | In a file that no database is set up for, show every list item, not only tasks and items with fields (see [`rows_without_database`](#syntax)). Again to go back. |
 | `move_card_left` | `H`, `shift+left` | Move the card to the column on its left. |
 | `move_card_right` | `L`, `shift+right` | Move the card to the column on its right. |

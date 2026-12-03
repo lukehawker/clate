@@ -398,8 +398,68 @@ fn every_line_has_a_role_for_reading_the_file_as_a_page() {
         }
     );
     assert!(matches!(&roles[4], LineRole::Item { bullet, .. } if bullet == "1."));
-    assert_eq!(roles[5], LineRole::Code, "the fence");
+    assert_eq!(
+        roles[5],
+        LineRole::Fence {
+            info: String::new()
+        }
+    );
     assert_eq!(roles[6], LineRole::Code, "not a heading");
-    assert_eq!(roles[7], LineRole::Code);
+    assert_eq!(
+        roles[7],
+        LineRole::Fence {
+            info: String::new()
+        }
+    );
     assert_eq!(roles[8], LineRole::Text);
+}
+
+#[test]
+fn front_matter_rules_and_tables_have_their_own_roles() {
+    use clate_core::parser::LineRole;
+    let doc = parse(
+        "---\ntitle: x\n---\n```rust\nfn main() {}\n```\n***\n| Key | Action |\n|:---|---:|\n| `q` | quit \\| leave |\nafter\n",
+    );
+    let roles = doc.line_roles();
+    assert_eq!(roles[0], LineRole::FrontMatter);
+    assert_eq!(roles[1], LineRole::FrontMatter);
+    assert_eq!(roles[2], LineRole::FrontMatter);
+    assert_eq!(
+        roles[3],
+        LineRole::Fence {
+            info: "rust".to_string()
+        }
+    );
+    assert_eq!(roles[4], LineRole::Code);
+    assert_eq!(
+        roles[5],
+        LineRole::Fence {
+            info: String::new()
+        }
+    );
+    assert_eq!(roles[6], LineRole::Rule);
+    assert_eq!(
+        roles[7],
+        LineRole::TableRow {
+            cells: vec!["Key".to_string(), "Action".to_string()],
+            header: true,
+        }
+    );
+    assert_eq!(roles[8], LineRole::TableRule);
+    assert_eq!(
+        roles[9],
+        LineRole::TableRow {
+            cells: vec!["`q`".to_string(), "quit | leave".to_string()],
+            header: false,
+        }
+    );
+    assert_eq!(
+        roles[10],
+        LineRole::Text,
+        "a line without a | ends the table"
+    );
+
+    // A line with a | but no rule under it isn't a table.
+    let doc = parse("a | b\nc\n");
+    assert_eq!(doc.line_roles(), [LineRole::Text, LineRole::Text]);
 }
