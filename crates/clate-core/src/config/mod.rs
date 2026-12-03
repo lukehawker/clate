@@ -134,6 +134,9 @@ pub struct Syntax {
     pub separator: String,
     /// Which list items are rows.
     pub rows: RowMode,
+    /// Which list items are rows in a file that no database is set up for,
+    /// like a README.
+    pub rows_without_database: RowMode,
     /// For a database of entries, the level of the highest entry heading:
     /// 3 for `###`. Set from the database's `items` and `entry_level`, not
     /// written in `syntax`. `None` reads list items.
@@ -152,6 +155,9 @@ pub enum RowMode {
     Tagged,
     /// Every item at any depth.
     All,
+    /// Items at any depth that have a checkbox or at least one attribute:
+    /// tasks and records, not bullets of prose.
+    Marked,
 }
 
 /// How editing behaves.
@@ -244,6 +250,9 @@ pub struct Keys {
     pub expand: KeyList,
     /// Show or hide the reading pane, which shows the selected item's text.
     pub toggle_pane: KeyList,
+    /// In a file that no database is set up for, show every list item, or
+    /// only the ones with a checkbox or fields again.
+    pub show_all_items: KeyList,
     /// Move the selected card to the column on its left, which changes the
     /// board's `group_by` field.
     pub move_card_left: KeyList,
@@ -409,6 +418,11 @@ pub struct Database {
     /// Shallower headings are sections, and deeper ones with fields are
     /// child entries.
     pub entry_level: usize,
+    /// Whether this is no database of the config's, but one made from
+    /// `defaults.database` for a file that has none.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub from_defaults: bool,
 }
 
 /// What a database's rows are.
@@ -891,10 +905,14 @@ pub struct SortKey {
 
 impl Config {
     /// The syntax to read a database's files with: entries at its
-    /// `entry_level` if its `items` are entries.
+    /// `entry_level` if its `items` are entries, and for a file that no
+    /// database is set up for, `rows_without_database`.
     pub fn syntax_for(&self, db: &Database) -> Syntax {
         let mut syntax = self.syntax.clone();
         syntax.entry_level = (db.items == ItemKind::Entries).then_some(db.entry_level);
+        if db.from_defaults {
+            syntax.rows = syntax.rows_without_database;
+        }
         syntax
     }
 
@@ -950,6 +968,7 @@ impl Config {
                 archive: self.defaults.database.archive.clone(),
                 items: self.defaults.database.items,
                 entry_level: self.defaults.database.entry_level,
+                from_defaults: true,
             },
         )
     }

@@ -258,20 +258,27 @@ impl Home {
         entries.extend(databases);
         entries.push(Entry::NewDatabase);
 
+        let mut files = Vec::new();
         for relative in &found.files {
             let path = cwd.join(relative);
-            // The syntax of the nearest config above the file.
+            // Counted as the file opens: with its database in the nearest
+            // config above it, or if it has none, only the items with a
+            // checkbox or fields.
             let path = std::fs::canonicalize(&path).unwrap_or(path);
-            let syntax = configs
+            let config = configs
                 .iter()
                 .filter(|(dir, _)| path.starts_with(dir))
                 .max_by_key(|(dir, _)| dir.components().count())
-                .map_or(&loaded.config.syntax, |(_, c)| &c.syntax);
-            entries.push(Entry::File {
+                .map_or(&loaded.config, |(_, c)| c);
+            let (_, db) = config.database_for_file(&path);
+            files.push(Entry::File {
                 path: relative.clone(),
-                items: count(&path, syntax),
+                items: count(&path, &config.syntax_for(&db)),
             });
         }
+        // Files with nothing to show, like a README, go after the rest.
+        files.sort_by_key(|f| matches!(f, Entry::File { items: Some(0), .. }));
+        entries.extend(files);
         entries.push(Entry::NewFile);
 
         Ok(Home {

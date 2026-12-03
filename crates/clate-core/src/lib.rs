@@ -9,6 +9,7 @@ pub mod dates;
 pub mod discover;
 pub mod dump;
 pub mod fields;
+pub mod inline;
 pub mod model;
 pub mod parser;
 pub mod query;

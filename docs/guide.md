@@ -66,7 +66,10 @@ Run `clate` without a file to get a list of what you can open:
 - **Files** are the Markdown files in this folder and the folders below
   it, as deep as `home.max_depth` (3 by default). Hidden files and folders
   are left out, and so is anything a `.gitignore` or `.ignore` file leaves
-  out. Each file's items are counted with the config for its folder.
+  out. Each file's items are counted as it would open: with its database
+  in the config for its folder, or if it has none, only its tasks and
+  items with fields. Files with none, like a README, are dimmed and listed
+  after the rest.
 - A config with a mistake is listed at the top. Enter shows the error.
 
 Enter opens the selected database or file. `/` filters the list as you
@@ -136,6 +139,16 @@ Other numbered style                     done                          Admin
 The table scrolls down to keep the selected row on screen, and sideways to
 keep the selected column on screen. A column that only partly fits is cut
 off with `…`.
+
+Titles show their [formatting](markdown.md#formatting-in-titles), like
+bold and links, without the Markdown marks. A title ending with a muted `¶`
+has more lines under it: `z` or the reading pane (`p`) shows them.
+
+**A file that no database is set up for**, like a README, shows only its
+tasks and items with fields, so bullets of prose don't look like a table.
+If it has none, the table says so; `A` shows every list item, and `A`
+again goes back. To keep every item, add a database for the file with `,`
+or **New database…**.
 
 ## Moving around
 

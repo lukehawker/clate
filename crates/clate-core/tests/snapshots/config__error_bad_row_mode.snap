@@ -11,4 +11,4 @@ clate::config::invalid
    ·         ───┬──
    ·            ╰── unknown value `nested`
    ╰────
-  help: allowed values: `top-level`, `tagged`, `all`
+  help: allowed values: `top-level`, `tagged`, `all`, `marked`

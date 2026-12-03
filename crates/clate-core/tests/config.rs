@@ -1335,6 +1335,19 @@ fn a_database_can_read_entries() {
     assert!(error.to_string().contains("no heading level 7"), "{error}");
 }
 
+#[test]
+fn files_without_a_database_show_only_items_with_a_checkbox_or_fields() {
+    let loaded = load_project("databases:\n  tasks:\n    source: t.md\n").unwrap();
+    let c = &loaded.config;
+    assert_eq!(c.syntax.rows_without_database, config::RowMode::Marked);
+    let (_, plain) = c.database_for_file(std::path::Path::new("README.md"));
+    assert!(plain.from_defaults);
+    assert_eq!(c.syntax_for(&plain).rows, config::RowMode::Marked);
+    let tasks = &c.databases["tasks"];
+    assert!(!tasks.from_defaults);
+    assert_eq!(c.syntax_for(tasks).rows, config::RowMode::TopLevel);
+}
+
 // ---- writing things more than one way, and YAML mistakes -----------------
 
 #[test]

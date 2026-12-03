@@ -11,6 +11,7 @@ fn parse(text: &str) -> Document {
     let syntax = Syntax {
         separator: "::".to_string(),
         rows: RowMode::TopLevel,
+        rows_without_database: RowMode::TopLevel,
         entry_level: Some(3),
     };
     Document::parse(text, &syntax)
@@ -119,6 +120,7 @@ fn a_list_items_body_is_the_lines_that_continue_it() {
     let syntax = Syntax {
         separator: "::".to_string(),
         rows: RowMode::TopLevel,
+        rows_without_database: RowMode::TopLevel,
         entry_level: None,
     };
     let doc = Document::parse("- a\n  more about a\n  - a sub-item\n- b\n", &syntax);

@@ -11,6 +11,7 @@ fn syntax(rows: RowMode) -> Syntax {
     Syntax {
         separator: "::".to_string(),
         rows,
+        rows_without_database: RowMode::TopLevel,
         entry_level: None,
     }
 }

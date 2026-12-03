@@ -153,12 +153,14 @@ its lines, keeping the indent:
 syntax:
   separator: "::"
   rows: top-level
+  rows_without_database: marked
 ```
 
 | Setting | Default | What it is |
 |---|---|---|
 | `separator` | `"::"` | What goes between an attribute's key and its value: `status:: done`. It can't be empty, contain spaces, or start with a letter, digit, `_` or `-`. `~~` works too, but `~~x~~` is strikethrough in other Markdown tools. |
-| `rows` | `top-level` | Which list items are rows. `top-level`: items that aren't inside another item. `tagged`: items at any depth that have at least one attribute. `all`: every item, at any depth. |
+| `rows` | `top-level` | Which list items are rows. `top-level`: items that aren't inside another item. `tagged`: items at any depth that have at least one attribute. `marked`: items at any depth that have a checkbox or at least one attribute. `all`: every item, at any depth. |
+| `rows_without_database` | `marked` | Which list items are rows in a file that no database is set up for, like a README or a quick note. With `marked`, bullets of prose aren't shown as rows: only tasks and items with fields. `show_all_items` (`A`) shows every list item for a while. |
 
 See [Markdown syntax](markdown.md) for how items are read.
 
@@ -859,6 +861,7 @@ differently: `help: "?"`, `edit_config: ","`.
 | `columns` | `c` | Show or hide columns, or on a board, choose the fields on cards, until you quit. |
 | `expand` | `z` | In a table, show the selected cell's whole value in a pop-up, for one that's cut short with `…`. On an [entry](#entries), show its text. |
 | `toggle_pane` | `p` | Show or hide the [reading pane](#pane). |
+| `show_all_items` | `A` | In a file that no database is set up for, show every list item, not only tasks and items with fields (see [`rows_without_database`](#syntax)). Again to go back. |
 | `move_card_left` | `H`, `shift+left` | Move the card to the column on its left. |
 | `move_card_right` | `L`, `shift+right` | Move the card to the column on its right. |
 | `back` | `esc`, `backspace` | Back out one step: close an error message, then clear the filter, then go to the start screen, to open another file or database. |

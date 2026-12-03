@@ -118,6 +118,15 @@ impl Item {
     pub fn is_done(&self) -> bool {
         self.checkbox.unwrap_or(false)
     }
+
+    /// Whether there's more to the item than its own line: lines that
+    /// continue a list item, or sub-items, or an entry's text.
+    pub fn has_more(&self) -> bool {
+        match &self.entry {
+            Some(entry) => !entry.body.is_empty(),
+            None => self.end_line > self.line + 1,
+        }
+    }
 }
 
 /// A heading in a document.

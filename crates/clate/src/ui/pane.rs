@@ -12,7 +12,7 @@ use crate::app::App;
 pub fn render(app: &App, frame: &mut Frame, area: Rect) {
     let selected = app
         .selected_index()
-        .and_then(|i| Some((i, app.items().get(i)?.title.clone())));
+        .and_then(|i| Some((i, clate_core::inline::plain(&app.items().get(i)?.title))));
     let (title, body) = match &selected {
         Some((index, title)) => (title.as_str(), app.body_of(*index)),
         None => ("", String::new()),

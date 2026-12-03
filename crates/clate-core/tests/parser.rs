@@ -10,6 +10,7 @@ fn syntax(separator: &str, rows: RowMode) -> Syntax {
     Syntax {
         separator: separator.to_string(),
         rows,
+        rows_without_database: RowMode::TopLevel,
         entry_level: None,
     }
 }
@@ -348,4 +349,30 @@ fn duplicate_keys_are_kept_and_first_wins() {
 fn empty_document() {
     assert!(parse("").items.is_empty());
     assert!(parse("\n\n").items.is_empty());
+}
+
+#[test]
+fn marked_rows_are_items_with_a_checkbox_or_fields() {
+    let syntax = Syntax {
+        separator: "::".to_string(),
+        rows: RowMode::Marked,
+        rows_without_database: RowMode::Marked,
+        entry_level: None,
+    };
+    let doc = Document::parse(
+        "- **A feature.** Not a task\n- [ ] a task\n- a field status:: todo\n- prose\n  - [ ] a sub-task\n",
+        &syntax,
+    );
+    let titles: Vec<&str> = doc.items.iter().map(|i| i.title.as_str()).collect();
+    assert_eq!(titles, ["a task", "a field", "a sub-task"]);
+}
+
+#[test]
+fn an_item_has_more_when_lines_continue_it() {
+    let doc = Document::parse(
+        "- a\n  more\n- b\n- c\n  - sub\n",
+        &syntax("::", RowMode::TopLevel),
+    );
+    let more: Vec<bool> = doc.items.iter().map(clate_core::Item::has_more).collect();
+    assert_eq!(more, [true, false, true]);
 }

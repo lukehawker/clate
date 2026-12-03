@@ -2,7 +2,7 @@
 
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::Modifier;
+use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, Paragraph};
 use unicode_width::UnicodeWidthStr;
@@ -179,8 +179,16 @@ fn render_list(home: &Home, frame: &mut Frame, area: Rect) {
                 ],
                 items_text(*items),
             ),
+            // A file with nothing to show is dimmed.
             Entry::File { path, items } => (
-                vec![Span::raw(format!("   {}", path.to_string_lossy()))],
+                vec![Span::styled(
+                    format!("   {}", path.to_string_lossy()),
+                    if *items == Some(0) {
+                        theme.muted
+                    } else {
+                        Style::new()
+                    },
+                )],
                 items_text(*items),
             ),
             Entry::BadConfig { name, .. } => (

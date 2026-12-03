@@ -1,8 +1,8 @@
 //! The table view.
 
-use clate_core::Item;
 use clate_core::config::ViewConfig;
 use clate_core::fields::{Field, Kind, Value};
+use clate_core::{Item, inline};
 use ratatui::Frame;
 use ratatui::layout::{Alignment, Constraint, Rect};
 use ratatui::style::{Modifier, Style};
@@ -10,7 +10,7 @@ use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Row, Table};
 use unicode_width::UnicodeWidthStr;
 
-use crate::app::App;
+use crate::app::{Action, App};
 use crate::theme::color;
 
 /// Space between columns.
@@ -85,9 +85,12 @@ pub fn render(app: &App, frame: &mut Frame, area: Rect) {
         let message = if app.state().filter.is_some()
             || app.current_view().and_then(|v| v.filter()).is_some()
         {
-            "No rows match the filter."
+            "No rows match the filter.".to_string()
+        } else if app.showing_marked_only() {
+            let keys = app.keymap.keys_for(&Action::ShowAllItems);
+            format!("No tasks or items with fields here. {keys} shows every list item.")
         } else {
-            "No rows."
+            "No rows.".to_string()
         };
         let body = Rect {
             y: area.y.saturating_add(1),
@@ -126,7 +129,7 @@ pub fn render(app: &App, frame: &mut Frame, area: Rect) {
                 if is_selected && spans_width(&spans) == 0 && !empty_cell.is_empty() {
                     spans = vec![Span::styled(empty_cell.to_string(), app.theme.muted)];
                 }
-                let mut line = Line::from(fit(spans, w));
+                let mut line = Line::from(fit_marked(spans, w, app));
                 if is_selected && i == selected_column {
                     line = line.style(toggle_reversed(row_style));
                 }
@@ -199,6 +202,20 @@ pub fn cell(app: &App, item: &Item, field: Option<&Field>) -> Vec<Span<'static>>
         return Vec::new();
     };
     match &field.kind {
+        Kind::Title => {
+            let mut spans: Vec<Span<'static>> = inline::runs(&item.title)
+                .into_iter()
+                .map(|run| {
+                    let style = run_style(app, &run);
+                    Span::styled(run.text, style)
+                })
+                .collect();
+            // There's more to read: the pane or `z` shows it.
+            if item.has_more() {
+                spans.push(Span::styled(MORE, app.theme.muted));
+            }
+            spans
+        }
         Kind::Done => {
             let mark = match item.checkbox {
                 Some(true) => "[x]",
@@ -243,6 +260,43 @@ fn spans_width(spans: &[Span]) -> usize {
 }
 
 /// Cut spans to fit `width`, ending with `…` if anything was cut.
+/// The mark after a title whose item has more text than its own line.
+pub const MORE: &str = " ¶";
+
+/// How a run of a title is shown: bold, italic, struck out, a link, or code.
+pub fn run_style(app: &App, run: &inline::Run) -> Style {
+    let mut style = if run.code {
+        app.theme.accent
+    } else {
+        Style::new()
+    };
+    if run.bold {
+        style = style.add_modifier(Modifier::BOLD);
+    }
+    if run.italic {
+        style = style.add_modifier(Modifier::ITALIC);
+    }
+    if run.strike {
+        style = style.add_modifier(Modifier::CROSSED_OUT);
+    }
+    if run.link {
+        style = style.add_modifier(Modifier::UNDERLINED);
+    }
+    style
+}
+
+/// Like [`fit`], but a [`MORE`] mark at the end stays when the rest is cut.
+fn fit_marked(mut spans: Vec<Span<'static>>, width: usize, app: &App) -> Vec<Span<'static>> {
+    let marked = spans.last().is_some_and(|s| s.content == MORE);
+    if !marked || spans_width(&spans) <= width {
+        return fit(spans, width);
+    }
+    spans.pop();
+    let mut out = fit(spans, width.saturating_sub(MORE.width()));
+    out.push(Span::styled(MORE, app.theme.muted));
+    out
+}
+
 pub fn fit(spans: Vec<Span<'static>>, width: usize) -> Vec<Span<'static>> {
     if spans_width(&spans) <= width {
         return spans;

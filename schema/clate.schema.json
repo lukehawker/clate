@@ -71,6 +71,10 @@
         "rows": {
           "$ref": "#/$defs/RowMode",
           "description": "Which list items are rows."
+        },
+        "rows_without_database": {
+          "$ref": "#/$defs/RowMode",
+          "description": "Which list items are rows in a file that no database is set up for,\nlike a README."
         }
       },
       "description": "How list items and attributes are written in the Markdown file."
@@ -92,6 +96,11 @@
           "type": "string",
           "const": "all",
           "description": "Every item at any depth."
+        },
+        {
+          "type": "string",
+          "const": "marked",
+          "description": "Items at any depth that have a checkbox or at least one attribute:\ntasks and records, not bullets of prose."
         }
       ]
     },
@@ -428,6 +437,10 @@
         "toggle_pane": {
           "$ref": "#/$defs/KeyList",
           "description": "Show or hide the reading pane, which shows the selected item's text."
+        },
+        "show_all_items": {
+          "$ref": "#/$defs/KeyList",
+          "description": "In a file that no database is set up for, show every list item, or\nonly the ones with a checkbox or fields again."
         },
         "move_card_left": {
           "$ref": "#/$defs/KeyList",

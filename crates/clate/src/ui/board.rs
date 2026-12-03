@@ -19,7 +19,7 @@ use unicode_width::UnicodeWidthStr;
 use crate::app::App;
 use crate::theme::color;
 use crate::ui::input::wrap;
-use crate::ui::table::{GAP, cell, fit, visible_columns};
+use crate::ui::table::{GAP, MORE, cell, fit, visible_columns};
 
 pub fn render(app: &App, frame: &mut Frame, area: Rect) {
     let Some(ViewConfig::Board(board)) = app.current_view() else {
@@ -181,17 +181,30 @@ fn group_name(group: &Group, field: Option<&Field>) -> String {
 /// background fills it.
 fn card_lines(app: &App, item: &Item, fields: &[&Field], width: usize) -> Vec<Line<'static>> {
     let inner = width.saturating_sub(2).max(1);
-    let (title, style) = if item.title.is_empty() {
+    let plain = clate_core::inline::plain(&item.title);
+    let (title, style) = if plain.is_empty() {
         ("(no title)", app.theme.muted)
     } else {
-        (
-            item.title.as_str(),
-            Style::new().add_modifier(Modifier::BOLD),
-        )
+        (plain.as_str(), Style::new().add_modifier(Modifier::BOLD))
     };
-    let mut lines: Vec<Line<'static>> = wrap(title, inner)
+    // The title, with a mark after it if there's more to read.
+    let more = if item.has_more() { MORE } else { "" };
+    let wrapped = wrap(&format!("{title}{more}"), inner);
+    let last = wrapped.len().saturating_sub(1);
+    let mut lines: Vec<Line<'static>> = wrapped
         .into_iter()
-        .map(|l| padded(vec![Span::raw(" "), Span::styled(l, style)], width))
+        .enumerate()
+        .map(|(n, l)| {
+            let spans = match l.strip_suffix(MORE.trim_start()) {
+                Some(text) if n == last && !more.is_empty() => vec![
+                    Span::raw(" "),
+                    Span::styled(text.to_string(), style),
+                    Span::styled(MORE.trim_start(), app.theme.muted),
+                ],
+                _ => vec![Span::raw(" "), Span::styled(l, style)],
+            };
+            padded(spans, width)
+        })
         .collect();
     for field in fields {
         let value = cell(app, item, Some(field));
