@@ -6,9 +6,10 @@
 
 use clate_core::collection::FileDoc;
 use clate_core::config::{
-    BUILT_IN_FIELDS, FILE_FIELD, FieldConfig, Filter, NewItemCheckbox, NewItemPlace,
+    BUILT_IN_FIELDS, FILE_FIELD, FieldConfig, Filter, ItemKind, NewItemCheckbox, NewItemPlace,
     RESERVED_NAMES, SourceFiles, ViewConfig,
 };
+use clate_core::dates::DateExpr;
 use clate_core::discover::Glob;
 use clate_core::fields::{Field, Kind, new_id};
 use clate_core::parser::is_valid_key;
@@ -179,6 +180,21 @@ impl App {
                     selected,
                 });
             }
+            Kind::Parent => {
+                // Its own parent is marked, and selected.
+                let parent = it.entry.as_ref().and_then(|e| e.parent.clone());
+                let selected = self
+                    .parent_choices(item)
+                    .iter()
+                    .position(|c| {
+                        c.and_then(|p| self.items().get(p)).map(|p| p.title.clone()) == parent
+                    })
+                    .unwrap_or(0);
+                self.mode = Mode::Picker(Picker {
+                    kind: PickerKind::Parent { item },
+                    selected,
+                });
+            }
             _ => {
                 let raw = field.raw(it).unwrap_or_default().to_string();
                 self.open_bar(field_target(item, name), &raw);
@@ -231,12 +247,20 @@ impl App {
     }
 
     /// The headings of the file an item is in.
+    /// The headings of the file an item is in. For an entry, only the
+    /// sections: the headings above the entry level.
     fn headings_of(&self, item: usize) -> Vec<clate_core::Heading> {
-        self.docs
+        let is_entry = self.items().get(item).is_some_and(|i| i.entry.is_some());
+        let mut headings = self
+            .docs
             .place(item)
             .and_then(|(file, _)| self.docs.files().get(file))
             .map(|f| f.doc.headings())
-            .unwrap_or_default()
+            .unwrap_or_default();
+        if is_entry {
+            headings.retain(|h| h.level < self.db.entry_level);
+        }
+        headings
     }
 
     /// The file to add an item to under a heading: `preferred` if there is
@@ -347,6 +371,10 @@ impl App {
         let Some(it) = self.items().get(item) else {
             return;
         };
+        if it.entry.is_some() {
+            self.toggle_entry(item);
+            return;
+        }
         let (title, done) = (it.title.clone(), !it.is_done());
         let (setting, values) = if done {
             ("when_done", &self.db.when_done)
@@ -420,6 +448,86 @@ impl App {
             (Ok(true), None) => self.info(&format!("“{title}” {state}{changes}.")),
             (Ok(false), None) => self.note_hidden(&title),
             (Err(problem), _) => self.error(&problem.message),
+        }
+    }
+
+    /// "Tick" an entry, which has no checkbox: write `when_done`, or
+    /// `when_undone` if it already has the values `when_done` writes (apart
+    /// from dates, like `completed: today`, which change from day to day).
+    fn toggle_entry(&mut self, item: usize) {
+        let Some(it) = self.items().get(item) else {
+            return;
+        };
+        let title = it.title.clone();
+        if self.db.when_done.is_empty() {
+            let keys = self.keymap.keys_for(&Action::EditConfig);
+            self.info(&format!(
+                "“{title}” is an entry, so it has no checkbox: set the database's `when_done` to choose what ticking it writes ({keys} opens the config)."
+            ));
+            return;
+        }
+        let written = |values| query::values_to_write(&self.fields, &self.db, values, self.today);
+        let done_values = match written(&self.db.when_done) {
+            Ok(values) => values,
+            Err(problem) => {
+                self.error(&format!(
+                    "`when_done.{}` in the config: {}",
+                    problem.field, problem.message
+                ));
+                return;
+            }
+        };
+        let fixed: Vec<&(String, String)> = done_values
+            .iter()
+            .filter(|(key, _)| {
+                self.db.when_done.get(key).is_some_and(|raw| {
+                    !raw.trim().is_empty() && raw.trim().parse::<DateExpr>().is_err()
+                })
+            })
+            .collect();
+        let is_done = !fixed.is_empty()
+            && fixed
+                .iter()
+                .all(|(k, v)| it.value(k).is_some_and(|x| x.eq_ignore_ascii_case(v)));
+        let (attrs, state) = if is_done {
+            match written(&self.db.when_undone) {
+                Ok(values) => (values, "isn't done"),
+                Err(problem) => {
+                    self.error(&format!(
+                        "`when_undone.{}` in the config: {}",
+                        problem.field, problem.message
+                    ));
+                    return;
+                }
+            }
+        } else {
+            (done_values, "is done")
+        };
+        if attrs.is_empty() {
+            self.info(&format!(
+                "“{title}” is done already: set `when_undone` to choose what unticking it writes."
+            ));
+            return;
+        }
+        let changes: Vec<String> = attrs
+            .iter()
+            .filter_map(|(key, value)| match (value.is_empty(), it.value(key)) {
+                (false, _) => Some(format!("{key} {value}")),
+                (true, Some(_)) => Some(format!("no {key}")),
+                (true, None) => None,
+            })
+            .collect();
+        let line = it.line;
+        let what = format!(
+            "mark “{title}” {}",
+            if is_done { "not done" } else { "done" }
+        );
+        match self.apply(what, item, |d, i| {
+            d.set_attrs(i, &attrs).map(|()| Some(line))
+        }) {
+            Ok(true) => self.info(&format!("“{title}” {state}: {}.", changes.join(", "))),
+            Ok(false) => self.note_hidden(&title),
+            Err(problem) => self.error(&capitalise(&problem.message)),
         }
     }
 
@@ -516,6 +624,18 @@ impl App {
         let mut new = query::new_item(&self.fields, &filters, title, checkbox, self.today);
         if let Some((name, value)) = &group {
             self.put_in_group(&mut new, name, value.as_deref());
+        }
+        // An entry is a heading with at least one field under it, so a new
+        // one without any gets an empty one: the first column that's an
+        // attribute, or the type field.
+        if self.db.items == ItemKind::Entries && new.attrs.is_empty() {
+            let columns = self.columns();
+            let name = columns
+                .iter()
+                .find(|c| self.fields.get(c).is_some_and(Field::is_attribute))
+                .cloned()
+                .unwrap_or_else(|| self.config().type_field.clone());
+            new.attrs.push((name, String::new()));
         }
         // A new ID for each of the database's own ID fields.
         for (name, field) in &self.db.fields {
@@ -1330,6 +1450,88 @@ impl App {
         Ok(())
     }
 
+    // ---- putting an entry inside another ------------------------------------
+
+    /// What an entry can go inside: no entry, then the entries in its file,
+    /// apart from itself and its own children.
+    fn parent_choices(&self, item: usize) -> Vec<Option<usize>> {
+        let Some((file, _)) = self.docs.place(item) else {
+            return vec![None];
+        };
+        let Some(it) = self.items().get(item) else {
+            return vec![None];
+        };
+        let (start, end) = (it.line, it.end_line);
+        let mut choices = vec![None];
+        choices.extend(
+            (0..self.items().len())
+                .filter(|&i| self.docs.place(i).map(|p| p.0) == Some(file))
+                .filter(|&i| {
+                    self.items()
+                        .get(i)
+                        .is_some_and(|c| c.entry.is_some() && (c.line < start || c.line >= end))
+                })
+                .map(Some),
+        );
+        choices
+    }
+
+    /// The entries an entry can go inside, indented by depth, with the one
+    /// it's in marked.
+    pub(super) fn parent_items(&self, item: usize) -> Vec<PickerItem> {
+        let parent = self
+            .items()
+            .get(item)
+            .and_then(|i| i.entry.as_ref())
+            .and_then(|e| e.parent.clone());
+        self.parent_choices(item)
+            .into_iter()
+            .map(|choice| {
+                let entry = choice.and_then(|c| self.items().get(c));
+                let label = entry.map_or_else(
+                    || "(none)".to_string(),
+                    |e| format!("{}{}", "  ".repeat(e.depth), e.title),
+                );
+                let own = entry.map(|e| e.title.clone()) == parent;
+                PickerItem {
+                    mark: if own { "•" } else { " " }.to_string(),
+                    label,
+                    detail: None,
+                    color: None,
+                }
+            })
+            .collect()
+    }
+
+    pub(super) fn choose_parent(&mut self, item: usize, selected: usize) {
+        let Some(choice) = self.parent_choices(item).get(selected).copied() else {
+            return;
+        };
+        self.mode = Mode::Normal;
+        let Some(title) = self.items().get(item).map(|i| i.title.clone()) else {
+            return;
+        };
+        let parent =
+            choice.and_then(|p| Some((self.docs.place(p)?.1, self.items().get(p)?.title.clone())));
+        let what = match &parent {
+            Some((_, name)) => format!("put “{title}” inside “{name}”"),
+            None => format!("take “{title}” out of its parent"),
+        };
+        let local = parent.as_ref().map(|(index, _)| *index);
+        let result = self.apply(what, item, |d, i| {
+            let index = d.set_parent(i, local)?;
+            Ok(index.and_then(|n| d.items.get(n)).map(|it| it.line))
+        });
+        match result {
+            Ok(true) => match &parent {
+                Some((_, name)) => self.info(&format!("“{title}” is inside “{name}” now.")),
+                None => self.info(&format!("“{title}” isn't inside another entry now.")),
+            },
+            Ok(false) => self.note_hidden(&title),
+            Err(problem) => self.error(&capitalise(&problem.message)),
+        }
+    }
+
     // ---- moving to another file --------------------------------------------
 
     /// A glob source's files, with the one the item is in marked, then a new
@@ -1497,7 +1699,7 @@ impl App {
     /// with its folders.
     fn move_to_new_file(&mut self, item: usize, text: &str) -> Result<(), Problem> {
         let (path, name) = self.new_file_path(text)?;
-        let syntax = self.config().syntax.clone();
+        let syntax = self.syntax();
         let target = self
             .docs
             .add(FileDoc::new(path, name, String::new(), &syntax));

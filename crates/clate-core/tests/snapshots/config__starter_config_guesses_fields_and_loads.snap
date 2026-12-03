@@ -11,6 +11,7 @@ expression: yaml
 # editor:
 #   autosave: false           # save with ctrl+s, not after every edit
 #   confirm_delete: false     # delete items without asking
+# pane: { open: true }        # show the reading pane (p) from the start
 # keys:                       # change any key; ? in the app lists them
 #   toggle_done: [space, x]
 
@@ -37,6 +38,7 @@ expression: yaml
 # databases:
 #   tasks:
 #     source: tasks.md        # or { glob: "notes/**/*.md", exclude: old.md }
+#     items: list             # or entries: ### headings with key:: value lines under them
 #     fields:
 #       title: { label: Task, width: 60 }   # a column's name and width
 #       status:

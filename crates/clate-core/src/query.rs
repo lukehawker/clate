@@ -11,7 +11,7 @@ use jiff::civil::Date;
 use crate::config::tree::{Seg, format_path};
 use crate::config::{
     BUILT_IN_FIELDS, Clause, Color, Condition, Config, Database, FILE_FIELD, FieldType, Filter,
-    SortKey, Source, ViewConfig, allowed,
+    ItemKind, PARENT_FIELD, SortKey, Source, ViewConfig, allowed,
 };
 use crate::dates::{DATE_HELP, DateExpr};
 use crate::fields::{Field, Fields, InputError, Kind, Value, parse_bool, parse_number};
@@ -199,8 +199,9 @@ pub fn values_to_write(
             message,
             help,
         };
-        let built_in =
-            BUILT_IN_FIELDS.contains(&name.as_str()) || (name == FILE_FIELD && db.source.is_glob());
+        let built_in = BUILT_IN_FIELDS.contains(&name.as_str())
+            || (name == FILE_FIELD && db.source.is_glob())
+            || (name == PARENT_FIELD && db.items == ItemKind::Entries);
         if built_in {
             let help = if name == "done" {
                 "ticking the item sets `done` already"
@@ -407,6 +408,7 @@ fn describe_kind(kind: &Kind) -> &'static str {
         Kind::Done => "the built-in checkbox",
         Kind::Section { .. } => "the built-in section",
         Kind::File => "the built-in file",
+        Kind::Parent => "the built-in parent",
         Kind::Text => "a text field",
         Kind::Id { .. } => "an ID field",
         Kind::Number { .. } => "a number field",

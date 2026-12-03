@@ -11,6 +11,7 @@ fn syntax(rows: RowMode) -> Syntax {
     Syntax {
         separator: "::".to_string(),
         rows,
+        entry_level: None,
     }
 }
 

@@ -52,6 +52,10 @@ pub const BUILT_IN_FIELDS: [&str; 3] = ["title", "done", "section"];
 /// glob source have it; elsewhere `file` is an ordinary attribute.
 pub const FILE_FIELD: &str = "file";
 
+/// The built-in field for the entry an entry is inside. Only databases of
+/// entries have it; elsewhere `parent` is an ordinary attribute.
+pub const PARENT_FIELD: &str = "parent";
+
 /// Names that mean something in filters, so they can't be field names.
 pub const RESERVED_NAMES: [&str; 3] = ["any", "all", "none"];
 
@@ -72,6 +76,7 @@ pub struct Config {
     pub themes: IndexMap<String, Theme>,
     pub keys: Keys,
     pub home: Home,
+    pub pane: Pane,
     pub defaults: Defaults,
     /// Types of item, by name. An item's type is the value of its
     /// `type_field` attribute, like `type:: task`.
@@ -107,6 +112,18 @@ pub struct Home {
     pub max_depth: usize,
 }
 
+/// The reading pane, under the table or board: the selected item's text.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Pane {
+    /// Whether it's open when clate starts. `toggle_pane` opens and closes
+    /// it.
+    pub open: bool,
+    /// How many lines high it is, at most. It takes at most half the
+    /// screen.
+    pub height: u16,
+}
+
 /// How list items and attributes are written in the Markdown file.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -117,6 +134,12 @@ pub struct Syntax {
     pub separator: String,
     /// Which list items are rows.
     pub rows: RowMode,
+    /// For a database of entries, the level of the highest entry heading:
+    /// 3 for `###`. Set from the database's `items` and `entry_level`, not
+    /// written in `syntax`. `None` reads list items.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub entry_level: Option<usize>,
 }
 
 /// Which list items are rows.
@@ -217,8 +240,10 @@ pub struct Keys {
     /// the cards (until you quit).
     pub columns: KeyList,
     /// In a table, show the selected cell's whole value, for one that's cut
-    /// short.
+    /// short. On an entry, show its text.
     pub expand: KeyList,
+    /// Show or hide the reading pane, which shows the selected item's text.
+    pub toggle_pane: KeyList,
     /// Move the selected card to the column on its left, which changes the
     /// board's `group_by` field.
     pub move_card_left: KeyList,
@@ -286,6 +311,10 @@ pub struct DatabaseDefaults {
     pub when_undone: IndexMap<String, String>,
     /// The heading ticked items move under, for every database.
     pub archive: Option<String>,
+    /// What every database's rows are: list items or entries.
+    pub items: ItemKind,
+    /// The level of entry headings, for every database of entries.
+    pub entry_level: usize,
 }
 
 /// What every field starts with.
@@ -373,6 +402,23 @@ pub struct Database {
     /// their own section, and that unticked items move back out of. `null`
     /// for none.
     pub archive: Option<String>,
+    /// What the rows are: `list` items, or `entries`, which are headings
+    /// with `key:: value` lines under them.
+    pub items: ItemKind,
+    /// For `entries`: the level of the top entry headings, 3 for `###`.
+    /// Shallower headings are sections, and deeper ones with fields are
+    /// child entries.
+    pub entry_level: usize,
+}
+
+/// What a database's rows are.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ItemKind {
+    /// List items, like `- Fix form status:: todo`.
+    List,
+    /// Headings with `key:: value` lines under them.
+    Entries,
 }
 
 /// How items added with `new_item` are written.
@@ -844,6 +890,14 @@ pub struct SortKey {
 }
 
 impl Config {
+    /// The syntax to read a database's files with: entries at its
+    /// `entry_level` if its `items` are entries.
+    pub fn syntax_for(&self, db: &Database) -> Syntax {
+        let mut syntax = self.syntax.clone();
+        syntax.entry_level = (db.items == ItemKind::Entries).then_some(db.entry_level);
+        syntax
+    }
+
     /// The type called `name`, in any case.
     pub fn type_named(&self, name: &str) -> Option<(&str, &TypeConfig)> {
         let name = name.trim();
@@ -894,6 +948,8 @@ impl Config {
                 when_done: self.defaults.database.when_done.clone(),
                 when_undone: self.defaults.database.when_undone.clone(),
                 archive: self.defaults.database.archive.clone(),
+                items: self.defaults.database.items,
+                entry_level: self.defaults.database.entry_level,
             },
         )
     }

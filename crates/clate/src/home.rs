@@ -1006,7 +1006,7 @@ fn add_databases(
             name: name.clone(),
             config: path.map(Path::to_path_buf),
             source,
-            items: count_source(&db.source, &config.syntax),
+            items: count_source(&db.source, &config.syntax_for(db)),
             file: db.source.file().map(Path::to_path_buf),
             defined_in: defined_in(loaded, name),
         });

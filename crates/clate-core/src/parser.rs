@@ -11,7 +11,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use crate::config::{RowMode, Syntax};
-use crate::model::{Attr, Document, Item, Line, LineEnding};
+use crate::model::{Attr, Document, Entry, Item, Line, LineEnding};
 
 /// The start of a list item: indent, bullet, then at least one space or tab.
 #[allow(clippy::expect_used)] // A fixed pattern, compiled in every test run.
@@ -110,6 +110,9 @@ enum Kind {
 
 fn parse_items(lines: &[Line], syntax: &Syntax) -> Vec<Item> {
     let kinds = classify(lines, &syntax.separator);
+    if let Some(level) = syntax.entry_level {
+        return parse_entries(lines, &kinds, &syntax.separator, level);
+    }
     let mut items = Vec::new();
     let mut headings: Vec<(usize, String)> = Vec::new();
     // Indent widths of the items that enclose the current line.
@@ -155,6 +158,118 @@ fn parse_items(lines: &[Line], syntax: &Syntax) -> Vec<Item> {
         prev_blank = matches!(kind, Kind::Blank);
     }
     items
+}
+
+/// The entries: headings at `level` or deeper with `key:: value` lines right
+/// under them (after any blank lines). Shallower headings are sections.
+fn parse_entries(lines: &[Line], kinds: &[Kind], separator: &str, level: usize) -> Vec<Item> {
+    let hs = headings(lines, separator);
+    let fields: Vec<Option<(Range<usize>, Vec<Attr>)>> = hs
+        .iter()
+        .map(|h| {
+            (h.level >= level)
+                .then(|| entry_fields(lines, kinds, h.line, h.end_line, separator))
+                .flatten()
+        })
+        .collect();
+    let mut items = Vec::new();
+    // Every heading the current one is under, and the entries it's in.
+    let mut path: Vec<(usize, String)> = Vec::new();
+    let mut open: Vec<(usize, String)> = Vec::new();
+    for (n, h) in hs.iter().enumerate() {
+        while path.last().is_some_and(|(l, _)| *l >= h.level) {
+            path.pop();
+        }
+        open.retain(|(end, _)| *end > h.line);
+        if let Some((field_lines, attrs)) = &fields[n] {
+            let end = trim_blank_end(kinds, h.line + 1, h.end_line);
+            // The body goes up to the first child entry.
+            let child = (n + 1..hs.len())
+                .take_while(|&c| hs[c].line < end)
+                .find(|&c| fields[c].is_some())
+                .map_or(end, |c| hs[c].line);
+            let body_start = (field_lines.end..child)
+                .find(|&j| !matches!(kinds[j], Kind::Blank))
+                .unwrap_or(child);
+            let body = body_start..trim_blank_end(kinds, body_start, child);
+            let text = &lines[h.line].text;
+            let lead = text.len() - text.trim_start_matches(' ').len();
+            let after = &text[lead + h.level..];
+            let title_start = lead + h.level + (after.len() - after.trim_start().len());
+            items.push(Item {
+                line: h.line,
+                end_line: end,
+                indent: String::new(),
+                bullet: "#".repeat(h.level),
+                checkbox: None,
+                title: h.text.clone(),
+                attrs: attrs.clone(),
+                section: path
+                    .iter()
+                    .rev()
+                    .find(|(l, _)| *l < level)
+                    .map(|(_, t)| t.clone()),
+                headings: path.iter().map(|(_, t)| t.clone()).collect(),
+                file: None,
+                depth: open.len(),
+                bullet_span: lead..lead + h.level,
+                checkbox_span: None,
+                content_start: title_start,
+                title_span: title_start..title_start + h.text.len(),
+                entry: Some(Entry {
+                    level: h.level,
+                    fields: field_lines.clone(),
+                    body,
+                    parent: open.last().map(|(_, t)| t.clone()),
+                }),
+            });
+            open.push((end, h.text.clone()));
+        }
+        path.push((h.level, h.text.clone()));
+    }
+    items
+}
+
+/// The field lines right under the heading on line `heading` (after any
+/// blank lines), and their attributes, if there are any before `end`.
+fn entry_fields(
+    lines: &[Line],
+    kinds: &[Kind],
+    heading: usize,
+    end: usize,
+    separator: &str,
+) -> Option<(Range<usize>, Vec<Attr>)> {
+    let start = (heading + 1..end).find(|&j| !matches!(kinds[j], Kind::Blank))?;
+    let mut attrs = Vec::new();
+    let mut j = start;
+    while j < end && matches!(kinds[j], Kind::Other { indent: 0 }) {
+        match field_line(j, &lines[j].text, separator) {
+            Some(found) => attrs.extend(found),
+            None => break,
+        }
+        j += 1;
+    }
+    (!attrs.is_empty()).then_some((start..j, attrs))
+}
+
+/// The attributes of a line that's only `key:: value` attributes, with no
+/// text before the first.
+pub(crate) fn field_line(line: usize, text: &str, separator: &str) -> Option<Vec<Attr>> {
+    let (body, offset) = line_body(line, text);
+    let found = find_attrs(body, separator);
+    if found.first()?.key.start != 0 {
+        return None;
+    }
+    Some(build_attrs(line, body, offset, &found))
+}
+
+/// The line after the last line in `start..end` that isn't blank, or
+/// `start` if they all are.
+fn trim_blank_end(kinds: &[Kind], start: usize, end: usize) -> usize {
+    (start..end)
+        .rev()
+        .find(|&j| !matches!(kinds[j], Kind::Blank))
+        .map_or(start, |j| j + 1)
 }
 
 /// The line after the last line that belongs to the item at `start`.
@@ -416,23 +531,7 @@ fn list_item(line: usize, text: &str, offset: usize, separator: &str) -> Option<
     let title_start = pos + (content.len() - content.trim_start().len()).min(title_end);
     let title_span = offset + title_start..offset + title_start + title.len();
 
-    let attrs = found
-        .iter()
-        .enumerate()
-        .map(|(n, a)| {
-            let value_end = found.get(n + 1).map_or(content.len(), |next| next.start);
-            let raw = &content[a.value_start..value_end.max(a.value_start)];
-            let value = raw.trim();
-            let lead = raw.len() - raw.trim_start().len();
-            let value_start = offset + pos + a.value_start + lead;
-            Attr {
-                key: content[a.key.clone()].to_string(),
-                value: value.to_string(),
-                key_span: offset + pos + a.key.start..offset + pos + a.key.end,
-                value_span: value_start..value_start + value.len(),
-            }
-        })
-        .collect();
+    let attrs = build_attrs(line, content, offset + pos, &found);
 
     Some(Item {
         line,
@@ -450,7 +549,31 @@ fn list_item(line: usize, text: &str, offset: usize, separator: &str) -> Option<
         checkbox_span,
         content_start: offset + pos,
         title_span,
+        entry: None,
     })
+}
+
+/// The attributes `found` in `content`, on line `line`, where `content`
+/// starts at byte `start` of the line.
+fn build_attrs(line: usize, content: &str, start: usize, found: &[FoundAttr]) -> Vec<Attr> {
+    found
+        .iter()
+        .enumerate()
+        .map(|(n, a)| {
+            let value_end = found.get(n + 1).map_or(content.len(), |next| next.start);
+            let raw = &content[a.value_start..value_end.max(a.value_start)];
+            let value = raw.trim();
+            let lead = raw.len() - raw.trim_start().len();
+            let value_start = start + a.value_start + lead;
+            Attr {
+                key: content[a.key.clone()].to_string(),
+                value: value.to_string(),
+                key_span: start + a.key.start..start + a.key.end,
+                value_span: value_start..value_start + value.len(),
+                line,
+            }
+        })
+        .collect()
 }
 
 /// Where an attribute was found in an item's content.

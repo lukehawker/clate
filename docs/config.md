@@ -141,6 +141,7 @@ its lines, keeping the indent:
 | `themes` | five built-in themes | Your own themes, or changes to built-in ones. |
 | `keys` | | The key for every action. See [`keys`](#keys). |
 | `home` | | The start screen. See [`home`](#home). |
+| `pane` | closed | The reading pane, under the table or board. See [`pane`](#pane). |
 | `defaults` | | What every database, field and view starts from. See [`defaults`](#defaults). |
 | `types` | none | Types of item, like `task`, with the fields an item of the type has. See [Item types](#item-types). |
 | `type_field` | `type` | The attribute that says what type an item is, as in `type:: task`. |
@@ -243,6 +244,8 @@ databases:
 | `new_items` | How items added with `n` are written. See [New items](#new-items). |
 | `when_done`, `when_undone` | Fields to set when you tick or untick an item. See [Ticking items](#ticking-items). |
 | `archive` | A heading that ticked items move under, and unticked ones move back out of. See [Archiving ticked items](#archiving-ticked-items). |
+| `items` | What the rows are: `list` items (the default), or `entries`, which are headings with fields under them. See [Entries](#entries). |
+| `entry_level` | For `entries`: the level of the top entry headings, `3` (`###`) by default. |
 
 `source` as a map:
 
@@ -391,6 +394,65 @@ Ticking "Fix form" gives:
 
 To archive in every database, put it in [`defaults.database`](#defaults),
 and set `archive: null` in a database to turn it off there.
+
+### Entries
+
+With `items: entries`, a database's rows are headings with `key:: value`
+lines right under them, instead of list items. Each one is a note with its
+own text:
+
+```yaml
+databases:
+  notes:
+    source: notes.md
+    items: entries
+```
+
+```markdown
+## Website
+
+### Fix booking form
+type:: task
+status:: todo
+
+The form drops the phone number on mobile.
+
+#### Check Safari
+status:: todo
+
+### Ideas
+
+A heading without fields is only a heading.
+```
+
+- **Entries start at `entry_level`**, `###` by default. Headings above it
+  (`#` and `##`) are sections, never entries, even with fields under them.
+- **A heading is an entry if it has fields** right under it, one or more
+  to a line, after any blank lines. Other headings are part of the text.
+- **An entry is a block:** its heading, its fields, its text, and any
+  entries inside it, up to the next heading at its level or above.
+  Moving or deleting an entry takes the whole block.
+- **Child entries:** a deeper heading with fields inside an entry is a child
+  entry, and a row too. The built-in `parent` column shows the entry it's
+  in. Editing `parent` puts the entry inside another one, at the end of
+  it and one level below, or with `(none)`, back at the end of its section
+  as a `###`. Its children move with it. Markdown stops at `######`, so
+  that's as deep as they go.
+- **`section`** is the `#` or `##` heading an entry is under. Moving an
+  entry to another section puts it at the end of that section, as a `###`.
+- **Fields** are edited on their own lines. A new field goes below the
+  others, and removing one removes its line. An entry keeps at least one
+  field, or it would only be a heading.
+- **New entries** (`n`) go below the selected entry and its children, at
+  its level, so a new entry below a child is a child too. With nothing
+  selected, they're `###`. A new entry with no values gets an empty field,
+  like `type::`, so that it's an entry.
+- **Entries have no checkbox,** so there's no `done` column. `space` writes
+  [`when_done`](#ticking-items), or `when_undone` if the entry already has
+  the values `when_done` writes (apart from dates like `completed: today`).
+  Without `when_done`, `space` says so. `archive` doesn't move entries.
+- **Their text** shows with `z`, in a pop-up, or in the [reading
+  pane](#pane), which `p` shows and hides.
 
 ### Several files
 
@@ -795,7 +857,8 @@ differently: `help: "?"`, `edit_config: ","`.
 | `sort` | `s` | Sort by a field, until you quit. |
 | `filter` | `/` | Open the filter bar. |
 | `columns` | `c` | Show or hide columns, or on a board, choose the fields on cards, until you quit. |
-| `expand` | `z` | In a table, show the selected cell's whole value in a pop-up, for one that's cut short with `…`. |
+| `expand` | `z` | In a table, show the selected cell's whole value in a pop-up, for one that's cut short with `…`. On an [entry](#entries), show its text. |
+| `toggle_pane` | `p` | Show or hide the [reading pane](#pane). |
 | `move_card_left` | `H`, `shift+left` | Move the card to the column on its left. |
 | `move_card_right` | `L`, `shift+right` | Move the card to the column on its right. |
 | `back` | `esc`, `backspace` | Back out one step: close an error message, then clear the filter, then go to the start screen, to open another file or database. |
@@ -821,6 +884,25 @@ is `back` in the table and `cancel` in them. While you're
 typing in a bar, every plain character types itself, so `q` types a `q`;
 `confirm`, `cancel` and `quit` only work there with keys that aren't plain
 characters, like `enter`, `esc` and `ctrl+c`.
+
+---
+
+## `pane`
+
+The reading pane shows the selected item's text under the table or board:
+an [entry](#entries)'s text, or the lines that continue a list item and its
+sub-items. `p` (`toggle_pane`) shows and hides it.
+
+```yaml
+pane:
+  open: true     # show it from the start
+  height: 12
+```
+
+| Setting | Default | What it is |
+|---|---|---|
+| `open` | `false` | Whether it's showing when clate starts. |
+| `height` | `10` | How many lines high it is, at most. It never takes more than half the screen. |
 
 ---
 
@@ -927,7 +1009,7 @@ defaults:
 
 | Setting | What it holds | Built-in value |
 |---|---|---|
-| `database` | `fields`, `views`, `new_items`, `when_done`, `when_undone` and `archive` for every database | no fields, `views: [{ name: Table, type: table }]`, `new_items: { checkbox: like_above, without_selection: top }`, and no `when_done`, `when_undone` or `archive` |
+| `database` | `fields`, `views`, `new_items`, `when_done`, `when_undone`, `archive`, `items` and `entry_level` for every database | no fields, `views: [{ name: Table, type: table }]`, `new_items: { checkbox: like_above, without_selection: top }`, no `when_done`, `when_undone` or `archive`, `items: list` and `entry_level: 3` |
 | `field` | settings for every field | `type: auto`, `hidden: false` |
 | `date` | settings for date fields | `format: "%Y-%m-%d"` |
 | `select` | settings for select fields | `options: []`, `strict: false` |

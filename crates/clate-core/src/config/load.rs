@@ -11,8 +11,8 @@ use super::error::ConfigError;
 use super::style::{ResolvedTheme, ThemeError, resolve_theme};
 use super::tree::{self, Entry, Node, Seg, SourceFile, SourceId, Sources, Spot, Value};
 use super::{
-    BUILT_IN_FIELDS, Config, DEFAULTS_YAML, FILE_FIELD, FieldConfig, FieldType,
-    PROJECT_CONFIG_NAME, RESERVED_NAMES, SourceFiles, ViewConfig, ViewType,
+    BUILT_IN_FIELDS, Config, DEFAULTS_YAML, FILE_FIELD, FieldConfig, FieldType, ItemKind,
+    PARENT_FIELD, PROJECT_CONFIG_NAME, RESERVED_NAMES, SourceFiles, ViewConfig, ViewType,
 };
 use crate::dates::{DATE_HELP, DateExpr};
 use crate::discover::Glob;
@@ -569,7 +569,8 @@ fn check(
                 return Err(fail(path, problem, help));
             }
             let built_in = BUILT_IN_FIELDS.contains(&field.as_str())
-                || (field == FILE_FIELD && db.source.is_glob());
+                || (field == FILE_FIELD && db.source.is_glob())
+                || (field == PARENT_FIELD && db.items == ItemKind::Entries);
             if built_in {
                 let help = Some("built-in fields accept `label`, `width` and `hidden`".to_string());
                 if field_config.field_type() != FieldType::Auto {
@@ -693,6 +694,18 @@ fn check(
                 path.extend([key, problem.field.as_str()]);
                 return Err(fail(key_path(&path), problem.message, problem.help));
             }
+        }
+        if !(1..=6).contains(&db.entry_level) {
+            let mut path: Vec<&str> = at.clone();
+            path.push("entry_level");
+            return Err(fail(
+                key_path(&path),
+                format!("there's no heading level {}", db.entry_level),
+                Some(
+                    "headings go from 1 (`#`) to 6 (`######`); entries usually start at 3"
+                        .to_string(),
+                ),
+            ));
         }
         if let Some(archive) = &db.archive {
             let mut path: Vec<&str> = at.clone();

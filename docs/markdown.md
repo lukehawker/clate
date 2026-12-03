@@ -106,6 +106,32 @@ With a glob, it's the items under that heading in each file:
 source: { glob: "projects/*.md", section: Tasks }
 ```
 
+## Entries
+
+A database with [`items: entries`](config.md#entries) reads headings
+instead of list items. A heading at `###` or below, with `key:: value`
+lines right under it, is an entry: a note with fields and its own text.
+
+```markdown
+### Fix booking form
+type:: task
+status:: todo
+
+The form drops the phone number on mobile.
+```
+
+| Part | What it is |
+|---|---|
+| Title | The heading's text. |
+| Fields | The `key:: value` lines right under the heading, after any blank lines. A line can have more than one. |
+| Text | The lines after the fields, up to the first entry inside it. |
+| Section | The nearest `#` or `##` heading above it. |
+| Parent | For a deeper heading with fields inside an entry, that entry. |
+
+`#` and `##` headings are sections, and a heading without fields is part
+of the text it's in. Everything up to the next heading at the entry's level
+or above belongs to it, and moves with it.
+
 ---
 
 ## What saving changes

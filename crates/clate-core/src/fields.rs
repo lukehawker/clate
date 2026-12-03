@@ -6,7 +6,8 @@
 use jiff::civil::Date;
 
 use crate::config::{
-    BUILT_IN_FIELDS, Config, Database, FILE_FIELD, FieldConfig, SelectOption, TypeConfig, allowed,
+    BUILT_IN_FIELDS, Config, Database, FILE_FIELD, FieldConfig, ItemKind, PARENT_FIELD,
+    SelectOption, TypeConfig, allowed,
 };
 use crate::dates::{DATE_HELP, DateExpr, parse_date};
 use crate::model::Item;
@@ -26,6 +27,9 @@ pub enum Kind {
     /// The built-in file, for a glob source: the path of the file the item
     /// is in, from the source's folder.
     File,
+    /// The built-in parent, for a database of entries: the title of the
+    /// entry an entry is inside.
+    Parent,
     Text,
     Number {
         decimals: Option<u8>,
@@ -136,7 +140,12 @@ impl Fields {
     /// doesn't give one.
     pub fn resolve(config: &Config, db: &Database, items: &[Item]) -> Fields {
         let glob = db.source.is_glob();
-        let built_in = |name: &str| BUILT_IN_FIELDS.contains(&name) || (glob && name == FILE_FIELD);
+        let entries = db.items == ItemKind::Entries;
+        let built_in = |name: &str| {
+            BUILT_IN_FIELDS.contains(&name)
+                || (glob && name == FILE_FIELD)
+                || (entries && name == PARENT_FIELD)
+        };
         let type_field = config.type_field.as_str();
         // The types the items have, in the order of `types`.
         let used: Vec<&TypeConfig> = config
@@ -157,7 +166,12 @@ impl Fields {
                 .or_else(|| used.iter().find_map(|t| t.fields.get(name)))
         };
 
-        let mut names: Vec<String> = BUILT_IN_FIELDS[..2].iter().map(|s| s.to_string()).collect();
+        // Entries have no checkbox, so no `done`.
+        let first = if entries { 1 } else { 2 };
+        let mut names: Vec<String> = BUILT_IN_FIELDS[..first]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
         let mut add = |name: &str| {
             if !names.iter().any(|n| n == name) && !built_in(name) {
                 names.push(name.to_string());
@@ -179,6 +193,9 @@ impl Fields {
             add(&attr.key);
         }
         names.push("section".to_string());
+        if entries {
+            names.push(PARENT_FIELD.to_string());
+        }
         if glob {
             names.push(FILE_FIELD.to_string());
         }
@@ -189,6 +206,8 @@ impl Fields {
                 let field_config = settings(&name);
                 let kind = if glob && name == FILE_FIELD {
                     Kind::File
+                } else if entries && name == PARENT_FIELD {
+                    Kind::Parent
                 } else if name == type_field && field_config.is_none() && !config.types.is_empty() {
                     // The types to choose from, and other values too.
                     Kind::Select {
@@ -377,6 +396,7 @@ impl Field {
             Kind::Done => return None,
             Kind::Section { .. } => item.section.as_deref()?,
             Kind::File => item.file.as_deref()?,
+            Kind::Parent => item.entry.as_ref()?.parent.as_deref()?,
             _ => item.value(&self.name)?,
         };
         (!text.is_empty()).then_some(text)
@@ -395,7 +415,7 @@ impl Field {
     pub fn parse(&self, raw: &str) -> Value {
         let invalid = || Value::Invalid(raw.to_string());
         match &self.kind {
-            Kind::Title | Kind::Section { .. } | Kind::File | Kind::Text => {
+            Kind::Title | Kind::Section { .. } | Kind::File | Kind::Parent | Kind::Text => {
                 Value::Text(raw.to_string())
             }
             Kind::Id { repeated } => {
@@ -471,7 +491,7 @@ impl Field {
     pub fn is_attribute(&self) -> bool {
         !matches!(
             self.kind,
-            Kind::Title | Kind::Done | Kind::Section { .. } | Kind::File
+            Kind::Title | Kind::Done | Kind::Section { .. } | Kind::File | Kind::Parent
         )
     }
 
@@ -493,6 +513,10 @@ impl Field {
             Kind::File => Err(InputError::new(
                 format!("`{}` can't be edited", self.name),
                 Some("it's the file the item is written in".to_string()),
+            )),
+            Kind::Parent => Err(InputError::new(
+                format!("`{}` can't be typed", self.name),
+                Some("choose the entry it goes inside from the list".to_string()),
             )),
             Kind::Number { .. } => match parse_number(text) {
                 Some(_) => Ok(text.to_string()),

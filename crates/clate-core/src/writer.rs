@@ -15,6 +15,7 @@ use crate::model::{Document, Item, Line, LineEnding};
 use crate::parser::{is_valid_key, parse_line};
 
 mod archive;
+mod entries;
 
 pub use archive::Archive;
 
@@ -42,6 +43,20 @@ pub enum EditError {
 
     #[error("a heading needs some text")]
     EmptyHeading,
+
+    #[error("an entry needs at least one field, or it's only a heading")]
+    #[diagnostic(help("set another field first, or delete the entry"))]
+    EntryNeedsAField,
+
+    #[error("an entry has no checkbox")]
+    #[diagnostic(help("set the database's `when_done` to choose what ticking an entry writes"))]
+    NoCheckbox,
+
+    #[error("an entry can't go inside itself or one of its own children")]
+    ParentInside,
+
+    #[error("there's no room for these headings: Markdown has no heading below ######")]
+    TooDeep,
 
     #[error("there's no room for the archive's headings: Markdown has no heading below ######")]
     #[diagnostic(help("put an archive heading where it has room for one more level below it"))]
@@ -142,6 +157,9 @@ impl Document {
     /// Set an attribute's value, adding the attribute at the end of the line
     /// if the item doesn't have it. With duplicate keys, the first one is set.
     pub fn set_attr(&mut self, index: usize, key: &str, value: &str) -> Result<(), EditError> {
+        if self.item(index)?.entry.is_some() {
+            return self.entry_set_attr(index, key, value);
+        }
         check_key(key)?;
         let value = single_line(value)?.trim();
         let item = self.item(index)?;
@@ -179,6 +197,9 @@ impl Document {
 
     /// Remove an attribute. With duplicate keys, the first one is removed.
     pub fn remove_attr(&mut self, index: usize, key: &str) -> Result<(), EditError> {
+        if self.item(index)?.entry.is_some() {
+            return self.entry_remove_attr(index, key);
+        }
         let item = self.item(index)?;
         let text = &self.lines[item.line].text;
         let pos = item
@@ -212,6 +233,9 @@ impl Document {
 
     /// Rename an attribute's key, keeping its value.
     pub fn rename_attr(&mut self, index: usize, from: &str, to: &str) -> Result<(), EditError> {
+        if self.item(index)?.entry.is_some() {
+            return self.entry_rename_attr(index, from, to);
+        }
         check_key(to)?;
         let item = self.item(index)?;
         if from != to && item.attr(to).is_some() {
@@ -238,6 +262,9 @@ impl Document {
 
     /// Change an item's title, keeping its checkbox and attributes.
     pub fn set_title(&mut self, index: usize, title: &str) -> Result<(), EditError> {
+        if self.item(index)?.entry.is_some() {
+            return self.entry_set_title(index, title);
+        }
         let title = single_line(title)?.trim();
         let item = self.item(index)?;
         let text = &self.lines[item.line].text;
@@ -262,6 +289,9 @@ impl Document {
     /// whether the item is now done.
     pub fn toggle_done(&mut self, index: usize) -> Result<bool, EditError> {
         let item = self.item(index)?;
+        if item.entry.is_some() {
+            return Err(EditError::NoCheckbox);
+        }
         let text = &self.lines[item.line].text;
         let done = !item.is_done();
         let mark = if done { "x" } else { " " };
@@ -325,6 +355,9 @@ impl Document {
     /// (for example, an item without attributes when `syntax.rows` is
     /// `tagged`).
     pub fn add_item(&mut self, at: InsertAt, new: &NewItem) -> Result<Option<usize>, EditError> {
+        if self.syntax.entry_level.is_some() {
+            return self.add_entry(at, new);
+        }
         let title = single_line(&new.title)?.trim();
         let mut attrs = Vec::with_capacity(new.attrs.len());
         for (key, value) in &new.attrs {
@@ -385,6 +418,9 @@ impl Document {
 
     /// Delete an item along with its sub-items and continuation lines.
     pub fn delete_item(&mut self, index: usize) -> Result<(), EditError> {
+        if self.item(index)?.entry.is_some() {
+            return self.entry_delete(index);
+        }
         let item = self.item(index)?;
         let range = item.line..item.end_line;
         self.lines.drain(range);
@@ -400,6 +436,9 @@ impl Document {
     /// join. Moving an item to the section it's in changes nothing. Returns
     /// the item's new index, or `None` if it isn't a row where it went.
     pub fn move_item(&mut self, index: usize, to: MoveTo) -> Result<Option<usize>, EditError> {
+        if self.item(index)?.entry.is_some() {
+            return self.entry_move(index, to);
+        }
         let item = self.item(index)?;
         let (start, end) = (item.line, item.end_line);
         let expected = Expected::of(item);

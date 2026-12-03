@@ -34,6 +34,9 @@
     "home": {
       "$ref": "#/$defs/Home"
     },
+    "pane": {
+      "$ref": "#/$defs/Pane"
+    },
     "defaults": {
       "$ref": "#/$defs/Defaults"
     },
@@ -420,7 +423,11 @@
         },
         "expand": {
           "$ref": "#/$defs/KeyList",
-          "description": "In a table, show the selected cell's whole value, for one that's cut\nshort."
+          "description": "In a table, show the selected cell's whole value, for one that's cut\nshort. On an entry, show its text."
+        },
+        "toggle_pane": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Show or hide the reading pane, which shows the selected item's text."
         },
         "move_card_left": {
           "$ref": "#/$defs/KeyList",
@@ -527,6 +534,24 @@
       },
       "description": "The start screen, shown when clate is run without a file. It lists the\ndatabases in the configs it finds, and the Markdown files in the current\nfolder and the folders below it, skipping hidden ones and anything a\n`.gitignore` leaves out."
     },
+    "Pane": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "open": {
+          "type": "boolean",
+          "description": "Whether it's open when clate starts. `toggle_pane` opens and closes\nit."
+        },
+        "height": {
+          "type": "integer",
+          "format": "uint16",
+          "minimum": 0,
+          "maximum": 65535,
+          "description": "How many lines high it is, at most. It takes at most half the\nscreen."
+        }
+      },
+      "description": "The reading pane, under the table or board: the selected item's text."
+    },
     "Defaults": {
       "type": "object",
       "additionalProperties": false,
@@ -598,6 +623,16 @@
             "null"
           ],
           "description": "The heading ticked items move under, for every database."
+        },
+        "items": {
+          "$ref": "#/$defs/ItemKind",
+          "description": "What every database's rows are: list items or entries."
+        },
+        "entry_level": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "description": "The level of entry headings, for every database of entries."
         }
       },
       "description": "What every database starts with."
@@ -1296,6 +1331,21 @@
       ],
       "description": "Where a new item goes when no row is selected."
     },
+    "ItemKind": {
+      "description": "What a database's rows are.",
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "list",
+          "description": "List items, like `- Fix form status:: todo`."
+        },
+        {
+          "type": "string",
+          "const": "entries",
+          "description": "Headings with `key:: value` lines under them."
+        }
+      ]
+    },
     "FieldDefaults": {
       "type": "object",
       "additionalProperties": false,
@@ -1502,6 +1552,16 @@
             "null"
           ],
           "description": "A heading that ticked items move under, in a heading named after\ntheir own section, and that unticked items move back out of. `null`\nfor none."
+        },
+        "items": {
+          "$ref": "#/$defs/ItemKind",
+          "description": "What the rows are: `list` items, or `entries`, which are headings\nwith `key:: value` lines under them."
+        },
+        "entry_level": {
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "description": "For `entries`: the level of the top entry headings, 3 for `###`.\nShallower headings are sections, and deeper ones with fields are\nchild entries."
         }
       },
       "description": "A database: the list items of a Markdown file, with its fields and views."

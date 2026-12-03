@@ -38,10 +38,28 @@ pub struct Attr {
     pub key: String,
     /// The value with surrounding whitespace removed. May be empty.
     pub value: String,
-    /// Byte range of the key in the item's line.
+    /// Byte range of the key in the attribute's line.
     pub key_span: Range<usize>,
-    /// Byte range of the value in the item's line (empty when the value is).
+    /// Byte range of the value in the attribute's line (empty when the
+    /// value is).
     pub value_span: Range<usize>,
+    /// The attribute's line: the item's own for a list item, and one of the
+    /// field lines under the heading for an entry.
+    pub line: usize,
+}
+
+/// What makes an item an entry: a heading with `key:: value` lines under it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Entry {
+    /// 3 for `###`, and so on.
+    pub level: usize,
+    /// The field lines under the heading.
+    pub fields: Range<usize>,
+    /// The entry's text: the lines after its fields, up to its first child
+    /// entry or the end of its block, without blank lines at either end.
+    pub body: Range<usize>,
+    /// The title of the entry it's inside, if it's a child.
+    pub parent: Option<String>,
 }
 
 /// A list item.
@@ -80,6 +98,9 @@ pub struct Item {
     pub content_start: usize,
     /// Byte range of the title in the line.
     pub title_span: Range<usize>,
+    /// For an entry, a heading with fields under it: where its parts are.
+    /// `None` for a list item.
+    pub entry: Option<Entry>,
 }
 
 impl Item {

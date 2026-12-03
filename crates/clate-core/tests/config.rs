@@ -287,7 +287,7 @@ fn example_config_loads() {
     assert_eq!(c.keys.toggle_done.0.len(), 2);
     assert_eq!(
         c.databases.keys().collect::<Vec<_>>(),
-        vec!["projects", "admin", "notes"]
+        vec!["projects", "admin", "notes", "journal"]
     );
     assert_eq!(
         c.databases["notes"].source.files,
@@ -1309,6 +1309,30 @@ fn id_fields_load_and_have_no_default() {
         load_project("types: { task: { fields: { id: { type: id, default: x } } } }").unwrap_err();
     assert_eq!(error.setting(), Some("types.task.fields.id.default"));
     assert!(error.to_string().contains("unknown setting"), "{error}");
+}
+
+// ---- entries ---------------------------------------------------------------
+
+#[test]
+fn a_database_can_read_entries() {
+    let loaded =
+        load_project("databases:\n  notes:\n    source: n.md\n    items: entries\n").unwrap();
+    let db = &loaded.config.databases["notes"];
+    assert_eq!(db.items, config::ItemKind::Entries);
+    assert_eq!(db.entry_level, 3);
+    assert_eq!(loaded.config.syntax_for(db).entry_level, Some(3));
+    let (_, plain) = loaded
+        .config
+        .database_for_file(std::path::Path::new("other.md"));
+    assert_eq!(plain.items, config::ItemKind::List);
+    assert_eq!(loaded.config.syntax_for(&plain).entry_level, None);
+
+    let error = load_project(
+        "databases:\n  notes:\n    source: n.md\n    items: entries\n    entry_level: 7\n",
+    )
+    .unwrap_err();
+    assert_eq!(error.setting(), Some("databases.notes.entry_level"));
+    assert!(error.to_string().contains("no heading level 7"), "{error}");
 }
 
 // ---- writing things more than one way, and YAML mistakes -----------------

@@ -71,6 +71,9 @@ clate notes.md --view Board     # open a view from the config
 
 Each list item is a row. `key:: value` on the item's line are its fields,
 `[ ]` or `[x]` is its checkbox, and the heading above it is its section.
+For notes with more to say, a database can read `###` headings with
+`key:: value` lines under them instead, each with its own text: see
+[Entries](docs/config.md#entries).
 
 A small `clate.yaml`:
 

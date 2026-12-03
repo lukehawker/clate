@@ -200,7 +200,7 @@ impl App {
     }
 
     fn restore(&mut self, snapshot: &Snapshot) {
-        let syntax = self.config().syntax.clone();
+        let syntax = self.syntax();
         for (path, text) in &snapshot.files {
             if let Some(file) = self.docs.position(path) {
                 self.docs.replace_doc(file, text, &syntax);
@@ -604,7 +604,7 @@ impl App {
     /// the change on disk, and with autosave, overwrite it.
     fn load_from_disk(&mut self, file: usize, text: String) {
         let keep = self.selection();
-        let syntax = self.config().syntax.clone();
+        let syntax = self.syntax();
         if let Some(path) = self.docs.files().get(file).map(|f| f.path.clone()) {
             self.undo.retain(|s| !s.touches(&path));
             self.redo.retain(|s| !s.touches(&path));
@@ -643,7 +643,7 @@ impl App {
         }
 
         let keep = self.selection();
-        let syntax = self.config().syntax.clone();
+        let syntax = self.syntax();
         let mut files: Vec<FileDoc> = Vec::new();
         let mut added: Vec<String> = Vec::new();
         let mut skipped: Vec<String> = Vec::new();
@@ -746,7 +746,7 @@ impl App {
         self.theme = Theme::new(&loaded.theme);
         // The syntax may have changed. The text is the documents' own, so
         // unsaved edits are kept; changes on disk are looked at separately.
-        self.docs.reparse(&loaded.config.syntax);
+        self.docs.reparse(&loaded.config.syntax_for(&db));
         self.loaded = loaded;
         self.db_name = db_name;
         self.db = db;
