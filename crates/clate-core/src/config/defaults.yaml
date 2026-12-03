@@ -16,7 +16,8 @@ version: 1
 # How list items and attributes are written in the Markdown file.
 syntax:
   separator: "::"          # what goes between a key and its value: `status:: done`
-  rows: top-level          # which items are rows: top-level | tagged | all
+  rows: top-level          # which items are rows: top-level | tagged | marked | all
+  rows_without_database: marked   # in a file no database is set up for, like a README: only items with a checkbox or fields
 
 editor:
   autosave: true           # save after every edit
@@ -125,6 +126,7 @@ keys:
   columns: c
   expand: z                # tables: show the selected cell's whole value, or an entry's text
   toggle_pane: p           # show or hide the reading pane: the selected item's text
+  show_all_items: A        # in a file no database is set up for: show every list item, not only tasks and items with fields
   move_card_left: [H, shift+left]     # boards: move the card a column left
   move_card_right: [L, shift+right]   # boards: move the card a column right
   back: [esc, backspace]   # close a message, clear the filter, then go to the start screen

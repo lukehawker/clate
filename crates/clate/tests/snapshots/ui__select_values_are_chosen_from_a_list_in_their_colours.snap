@@ -8,7 +8,7 @@ expression: terminal.backend().to_string()
 "Redesign landing page                    doing       high       05 Dec"
 "Update opening hours┌ status ────────────────────┐   medium           "
 "Fix booking form    │   todo                     │   low              "
-"Write FAQ section   │ • doing                    │ss                  "
+"Write FAQ section ¶ │ • doing                    │ss                  "
 "Plain item with no a│   in progress              │                    "
 "Order supplies      │   waiting                  │   high             "
 "Renew domain        │   done                     │              31 Dec"

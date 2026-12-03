@@ -142,6 +142,7 @@ fn parse_items(lines: &[Line], syntax: &Syntax) -> Vec<Item> {
                 let is_row = match syntax.rows {
                     RowMode::TopLevel => item.depth == 0,
                     RowMode::Tagged => !item.attrs.is_empty(),
+                    RowMode::Marked => item.checkbox.is_some() || !item.attrs.is_empty(),
                     RowMode::All => true,
                 };
                 if is_row {

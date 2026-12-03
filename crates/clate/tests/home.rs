@@ -38,7 +38,7 @@ fn project() -> tempfile::TempDir {
     folder(&[
         ("clate.yaml", CONFIG),
         ("todo.md", "- a\n- b\n## Admin\n- c\n"),
-        ("notes/ideas.md", "- x\n"),
+        ("notes/ideas.md", "- [ ] x\n"),
         ("sub/clate.yaml", "databases:\n  sub:\n    source: s.md\n"),
         ("sub/s.md", "- s\n"),
         (".hidden/h.md", "- h\n"),
@@ -166,10 +166,11 @@ fn a_glob_database_is_listed_with_its_glob_and_every_files_items() {
 
 #[test]
 fn files_are_counted_with_the_config_for_their_folder() {
+    // Neither file has a database, so `rows_without_database` decides.
     let text = "- plain\n- tagged k:: 1\n";
     let dir = folder(&[
         ("a.md", text),
-        ("sub/clate.yaml", "syntax: { rows: tagged }\n"),
+        ("sub/clate.yaml", "syntax: { rows_without_database: all }\n"),
         ("sub/b.md", text),
     ]);
     let session = start(dir.path(), &[]);
@@ -177,8 +178,26 @@ fn files_are_counted_with_the_config_for_their_folder() {
         listed(&session),
         vec![
             "new database",
-            "file a.md (2)",
-            "file sub/b.md (1)",
+            "file a.md (1)",
+            "file sub/b.md (2)",
+            "new file"
+        ]
+    );
+}
+
+#[test]
+fn files_with_nothing_to_show_are_listed_last() {
+    let dir = folder(&[
+        ("README.md", "# About\n\n- **A feature.** Some prose\n"),
+        ("todo.md", "- [ ] a task\n"),
+    ]);
+    let session = start(dir.path(), &[]);
+    assert_eq!(
+        listed(&session),
+        vec![
+            "new database",
+            "file todo.md (1)",
+            "file README.md (0)",
             "new file"
         ]
     );
@@ -195,7 +214,7 @@ fn an_empty_folder_offers_a_new_database_and_file() {
 fn configs_with_mistakes_are_listed_with_them() {
     let dir = folder(&[
         ("clate.yaml", "theme: nope\n"),
-        ("todo.md", "- a\n"),
+        ("todo.md", "- [ ] a\n"),
         ("sub/clate.yaml", "databases: [oops]\n"),
     ]);
     let mut session = start(dir.path(), &[]);
@@ -668,7 +687,7 @@ fn files_and_configs_open_in_the_editor() {
     assert!(external.config);
 
     // After the editor, the folder is looked at again.
-    std::fs::write(dir.path().join("notes/more.md"), "- y\n").unwrap();
+    std::fs::write(dir.path().join("notes/more.md"), "- [ ] y\n").unwrap();
     session.external_done(&external, Ok(None));
     assert!(listed(&session).contains(&"file notes/more.md (1)".to_string()));
 }

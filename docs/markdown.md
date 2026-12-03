@@ -57,10 +57,26 @@ Set by `syntax.rows`:
 
 - `top-level` (the default): items that aren't inside another item.
 - `tagged`: items at any depth that have at least one attribute.
+- `marked`: items at any depth that have a checkbox or at least one
+  attribute.
 - `all`: every item, at any depth.
+
+In a file that no database is set up for, like a README, it's
+`syntax.rows_without_database` instead, which is `marked`: tasks and items
+with fields are rows, and bullets of prose aren't. `A` shows every list
+item.
 
 An item is inside the one above it if it's indented further. Tabs count as
 four spaces.
+
+## Formatting in titles
+
+A title's inline Markdown is shown as formatting, without its marks:
+`**bold**` is bold, `*italic*` italic, `~~struck~~` struck out, `` `code` ``
+in the accent colour, and `[a link](url)` and `[[a wiki link]]` as their
+underlined text. The file isn't changed, and editing the title shows it as
+it's written. A title is the item's first line: if more lines belong to
+it, it ends with a muted `¶`, and `z` or the reading pane (`p`) shows them.
 
 ## Values
 

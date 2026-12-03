@@ -320,7 +320,7 @@ fn start_screen() {
             "theme: nord\ndatabases:\n  tasks:\n    source: todo.md\n  admin:\n    source: { file: todo.md, section: Admin }\n",
         ),
         ("todo.md", "- a\n- b\n## Admin\n- c\n"),
-        ("notes/ideas.md", "- x\n"),
+        ("notes/ideas.md", "- [ ] x\n"),
         ("README.md", "Nothing here.\n"),
     ] {
         let path = dir.path().join(name);
@@ -601,4 +601,50 @@ fn watcher_reports_changed_files() {
         vec![file],
         "only watched files are reported, as given"
     );
+}
+
+// ---- files that no database is set up for --------------------------------------
+
+#[test]
+fn titles_show_their_formatting_without_the_marks() {
+    let (_dir, app) = app_for(
+        "- [ ] **Fix** the [booking form](https://example.com) `now`\n  more about it\n- [ ] ~~old~~ task\n",
+        "",
+    );
+    let text = screen(&app, 60, 6);
+    assert!(text.contains("Fix the booking form now ¶"), "{text}");
+    assert!(text.contains("old task"), "{text}");
+    assert!(!text.contains("**") && !text.contains("~~") && !text.contains("]("), "{text}");
+}
+
+#[test]
+fn a_file_without_tasks_or_fields_says_so_and_can_show_every_item() {
+    let (_dir, mut app) = app_for("# About\n\n- **A feature.** Some prose\n- Another\n", "");
+    assert!(app.rows.is_empty());
+    let text = screen(&app, 70, 5);
+    assert!(
+        text.contains("No tasks or items with fields here. A shows every list item."),
+        "{text}"
+    );
+
+    app.update(Action::ShowAllItems);
+    assert_eq!(app.rows.len(), 2);
+    assert_eq!(
+        app.message.as_ref().unwrap().text,
+        "Showing every list item. A shows only tasks and items with fields again."
+    );
+    app.update(Action::ShowAllItems);
+    assert!(app.rows.is_empty());
+}
+
+#[test]
+fn a_set_up_database_keeps_its_own_rows() {
+    let (_dir, mut app) = app_for(
+        "- plain\n",
+        "databases:\n  todo:\n    source: todo.md\n",
+    );
+    assert_eq!(app.rows.len(), 1, "`syntax.rows` is top-level");
+    app.update(Action::ShowAllItems);
+    assert_eq!(app.rows.len(), 1);
+    assert!(app.message.as_ref().unwrap().text.contains("`syntax.rows`"));
 }

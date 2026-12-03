@@ -54,6 +54,7 @@ pub enum Action {
     /// Show the selected cell's whole value.
     Expand,
     TogglePane,
+    ShowAllItems,
     MoveCardLeft,
     MoveCardRight,
     /// Close an error message, clear the filter, or go to the start screen.
@@ -87,7 +88,7 @@ pub enum Action {
 
 /// The actions used while moving around the table: all of them but
 /// `confirm`, which is for pop-ups.
-const NORMAL_ACTIONS: [Action; 32] = [
+const NORMAL_ACTIONS: [Action; 33] = [
     Action::MoveUp,
     Action::MoveDown,
     Action::MoveLeft,
@@ -106,6 +107,7 @@ const NORMAL_ACTIONS: [Action; 32] = [
     Action::Columns,
     Action::Expand,
     Action::TogglePane,
+    Action::ShowAllItems,
     Action::MoveCardLeft,
     Action::MoveCardRight,
     Action::Back,
@@ -444,6 +446,9 @@ pub struct App {
     pub today: Date,
     /// Whether the reading pane is showing.
     pub pane_open: bool,
+    /// In a file that no database is set up for, whether every list item is
+    /// a row, rather than only those with a checkbox or fields.
+    pub show_all: bool,
     /// The current view, as an index into the database's views.
     pub view: usize,
     pub views: Vec<ViewState>,
@@ -644,6 +649,7 @@ impl App {
             watch_changed: false,
             undo: Vec::new(),
             pane_open: loaded.config.pane.open,
+            show_all: false,
             redo: Vec::new(),
             pending_files: Vec::new(),
             save_soon: false,
@@ -750,7 +756,40 @@ impl App {
     /// The syntax to read the database's files with: as entries, if its
     /// items are entries.
     pub(super) fn syntax(&self) -> Syntax {
-        self.config().syntax_for(&self.db)
+        let mut syntax = self.config().syntax_for(&self.db);
+        if self.show_all && self.db.from_defaults {
+            syntax.rows = self.config().syntax.rows;
+        }
+        syntax
+    }
+
+    /// Whether this is a file that no database is set up for, showing only
+    /// the items with a checkbox or fields.
+    pub fn showing_marked_only(&self) -> bool {
+        self.db.from_defaults && !self.show_all
+    }
+
+    /// The `show_all_items` action: in a file that no database is set up
+    /// for, show every list item, or only tasks and items with fields again.
+    fn toggle_all_items(&mut self) {
+        if !self.db.from_defaults {
+            self.info("This database's rows are set by `syntax.rows` in its config.");
+            return;
+        }
+        self.show_all = !self.show_all;
+        let syntax = self.syntax();
+        self.docs.reparse(&syntax);
+        self.refresh(true);
+        let keys = self.keymap.keys_for(&Action::ShowAllItems);
+        if self.show_all {
+            self.info(&format!(
+                "Showing every list item. {keys} shows only tasks and items with fields again."
+            ));
+        } else {
+            self.info(&format!(
+                "Showing only items with a checkbox or fields. {keys} shows every list item."
+            ));
+        }
     }
 
     /// Whether there are edits to undo, and to redo.
@@ -985,6 +1024,7 @@ impl App {
             Action::Columns => self.open_picker(PickerKind::Columns, 0),
             Action::Expand => self.expand_selected(),
             Action::TogglePane => self.pane_open = !self.pane_open,
+            Action::ShowAllItems => self.toggle_all_items(),
             Action::MoveCardLeft => self.move_card(-1),
             Action::MoveCardRight => self.move_card(1),
             Action::Filter => self.open_filter(),
@@ -1029,7 +1069,7 @@ impl App {
         if let Some(index) = self.selected_index()
             && let Some(item) = self.items().get(index).filter(|i| i.entry.is_some())
         {
-            let title = item.title.clone();
+            let title = clate_core::inline::plain(&item.title);
             let body = self.body_of(index);
             let text = if body.is_empty() {
                 let keys = self.keymap.keys_for(&Action::OpenFile);

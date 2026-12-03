@@ -149,6 +149,7 @@ pub fn app_help(app: &App) -> Vec<HelpSection> {
         views.push((Expand, "show a cell or entry"));
     }
     views.push((TogglePane, "reading pane on/off"));
+    views.push((ShowAllItems, "every list item"));
     views.push((SaveView, "save as a new view"));
     vec![
         HelpSection {

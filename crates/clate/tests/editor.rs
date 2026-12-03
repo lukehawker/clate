@@ -77,7 +77,7 @@ fn after_the_editor_the_file_is_read_again() {
     let mut app = open(dir.path(), "todo.md", &[]);
     app.update(Action::OpenFile);
     let external = app.take_external().unwrap();
-    std::fs::write(dir.path().join("todo.md"), "- c\n").unwrap();
+    std::fs::write(dir.path().join("todo.md"), "- [ ] c\n").unwrap();
     app.external_done(&external, Ok(None));
     assert_eq!(app.rows.len(), 1);
     assert_eq!(app.items()[0].title, "c");

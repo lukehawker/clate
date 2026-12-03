@@ -12,6 +12,7 @@ fn parse_as(text: &str, rows: RowMode) -> Document {
     let syntax = Syntax {
         separator: "::".to_string(),
         rows,
+        rows_without_database: RowMode::TopLevel,
         entry_level: None,
     };
     Document::parse(text, &syntax)
