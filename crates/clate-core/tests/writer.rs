@@ -11,6 +11,7 @@ fn syntax(rows: RowMode) -> Syntax {
     Syntax {
         separator: "::".to_string(),
         rows,
+        entry_level: None,
     }
 }
 
@@ -366,6 +367,25 @@ fn set_done_changes_nothing_if_a_value_cant_be_written() {
     assert!(matches!(error, EditError::Multiline), "{error:?}");
     assert_eq!(doc.to_text(), text);
     assert_eq!(doc.items[0].checkbox, Some(false));
+}
+
+#[test]
+fn set_attrs_sets_several_at_once() {
+    let mut doc = parse("- a status:: doing due:: 2026-12-01\n");
+    doc.set_attrs(
+        0,
+        &attrs(&[("status", "todo"), ("owner", "sam"), ("due", "")]),
+    )
+    .unwrap();
+    assert_eq!(doc.to_text(), "- a status:: todo owner:: sam\n");
+
+    // All of them, or none.
+    let text = doc.to_text();
+    let error = doc
+        .set_attrs(0, &attrs(&[("status", "done"), ("bad key", "x")]))
+        .unwrap_err();
+    assert!(matches!(error, EditError::InvalidKey { .. }), "{error:?}");
+    assert_eq!(doc.to_text(), text);
 }
 
 // ---- add_item ------------------------------------------------------------

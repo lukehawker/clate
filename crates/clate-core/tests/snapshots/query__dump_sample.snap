@@ -47,6 +47,12 @@ expression: "serde_json::to_string_pretty(&json).unwrap()"
       "declared": true
     },
     {
+      "name": "type",
+      "label": "type",
+      "type": "select",
+      "declared": false
+    },
+    {
       "name": "section",
       "label": "section",
       "type": "section",

@@ -10,8 +10,8 @@ use jiff::civil::Date;
 
 use crate::config::tree::{Seg, format_path};
 use crate::config::{
-    BUILT_IN_FIELDS, Clause, Color, Condition, Database, FILE_FIELD, FieldType, Filter, SortKey,
-    Source, ViewConfig, allowed,
+    BUILT_IN_FIELDS, Clause, Color, Condition, Config, Database, FILE_FIELD, FieldType, Filter,
+    ItemKind, PARENT_FIELD, SortKey, Source, ViewConfig, allowed,
 };
 use crate::dates::{DATE_HELP, DateExpr};
 use crate::fields::{Field, Fields, InputError, Kind, Value, parse_bool, parse_number};
@@ -145,6 +145,34 @@ impl std::fmt::Display for FilterProblem {
     }
 }
 
+/// The fields an item gets when its type is set to `name`: the type's
+/// fields with a `default` that the item doesn't `have` yet, written as
+/// their field writes them (so `today` is a date), and a new ID for its
+/// `id` fields, one that isn't `taken`. Empty if there's no type called
+/// `name`, in any case.
+pub fn type_defaults(
+    config: &Config,
+    name: &str,
+    have: impl Fn(&str) -> bool,
+    taken: impl Fn(&str) -> bool,
+    today: Date,
+) -> Vec<(String, String)> {
+    let Some(fields) = Fields::of_type(config, name) else {
+        return Vec::new();
+    };
+    fields
+        .iter()
+        .filter(|f| !have(&f.name))
+        .filter_map(|f| {
+            let value = match &f.kind {
+                Kind::Id { .. } => crate::fields::new_id(&taken),
+                _ => f.to_write(f.default.as_deref()?, today).ok()?,
+            };
+            (!value.is_empty()).then(|| (f.name.clone(), value))
+        })
+        .collect()
+}
+
 /// A value in `when_done` or `when_undone` that its field can't take.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ValueProblem {
@@ -171,8 +199,9 @@ pub fn values_to_write(
             message,
             help,
         };
-        let built_in =
-            BUILT_IN_FIELDS.contains(&name.as_str()) || (name == FILE_FIELD && db.source.is_glob());
+        let built_in = BUILT_IN_FIELDS.contains(&name.as_str())
+            || (name == FILE_FIELD && db.source.is_glob())
+            || (name == PARENT_FIELD && db.items == ItemKind::Entries);
         if built_in {
             let help = if name == "done" {
                 "ticking the item sets `done` already"
@@ -379,7 +408,9 @@ fn describe_kind(kind: &Kind) -> &'static str {
         Kind::Done => "the built-in checkbox",
         Kind::Section { .. } => "the built-in section",
         Kind::File => "the built-in file",
+        Kind::Parent => "the built-in parent",
         Kind::Text => "a text field",
+        Kind::Id { .. } => "an ID field",
         Kind::Number { .. } => "a number field",
         Kind::Date { .. } => "a date field",
         Kind::Bool => "a bool field",

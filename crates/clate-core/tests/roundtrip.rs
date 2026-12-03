@@ -56,6 +56,7 @@ fn unchanged_text_round_trips() {
                     let syntax = Syntax {
                         separator: separator.to_string(),
                         rows,
+                        entry_level: None,
                     };
                     let doc = Document::parse(&text, &syntax);
                     assert!(
@@ -76,6 +77,7 @@ fn unchanged_save_is_byte_identical() {
         let syntax = Syntax {
             separator: "::".to_string(),
             rows: RowMode::TopLevel,
+            entry_level: None,
         };
         let out = dir.path().join(path.file_name().unwrap());
         std::fs::write(&out, &text).unwrap();
@@ -97,6 +99,7 @@ fn edits_only_touch_their_own_line() {
         let syntax = Syntax {
             separator: "::".to_string(),
             rows: RowMode::All,
+            entry_level: None,
         };
         let original = Document::parse(&text, &syntax);
         for index in 0..original.items.len() {

@@ -10,6 +10,7 @@ fn syntax(separator: &str, rows: RowMode) -> Syntax {
     Syntax {
         separator: separator.to_string(),
         rows,
+        entry_level: None,
     }
 }
 

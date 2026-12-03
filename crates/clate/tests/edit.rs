@@ -742,6 +742,143 @@ fn new_items_dont_go_in_the_archive() {
     assert_eq!(p.file(), "# Todo\n\n- [ ] b\n\n## Archive\n\n- [x] a\n");
 }
 
+// ---- types -----------------------------------------------------------------
+
+const TYPED: &str = "\
+types:
+  task:
+    fields:
+      status: { type: select, options: [todo, doing, done], default: todo }
+      due: { type: date, default: +7d }
+  meeting:
+    fields:
+      date: { type: date, default: today }
+databases:
+  db:
+    source: todo.md
+";
+
+#[test]
+fn setting_an_items_type_adds_its_defaults() {
+    let mut p = Project::from("- a type:: note status:: doing\n- b\n", TYPED, &[]);
+    p.edit("a", "type");
+    assert_eq!(
+        p.picker_labels()[..3],
+        ["task", "meeting", "• note"],
+        "the types are offered, then other values"
+    );
+    p.pick("task", Action::Confirm);
+    assert_eq!(
+        p.file(),
+        "- a type:: task status:: doing due:: 2026-12-05\n- b\n",
+        "a field it has already is kept"
+    );
+    assert_eq!(p.message(), "“a” is a task now: due 2026-12-05.");
+
+    // Another type adds its own, and keeps the rest.
+    p.edit("a", "type");
+    p.pick("meeting", Action::Confirm);
+    assert_eq!(
+        p.file(),
+        "- a type:: meeting status:: doing due:: 2026-12-05 date:: 2026-11-28\n- b\n"
+    );
+
+    // It's one edit.
+    p.press(Action::Undo);
+    assert_eq!(
+        p.file(),
+        "- a type:: task status:: doing due:: 2026-12-05\n- b\n"
+    );
+}
+
+#[test]
+fn new_items_of_a_type_get_its_defaults() {
+    let config = format!("{TYPED}    views: [{{ name: Tasks, filter: {{ type: task }} }}]\n");
+    let mut p = Project::from("- a type:: task status:: doing\n", &config, &[]);
+    p.press(Action::NewItem);
+    p.type_text("b");
+    p.press(Action::Confirm);
+    assert_eq!(
+        p.file(),
+        "- a type:: task status:: doing\n- b type:: task status:: todo due:: 2026-12-05\n"
+    );
+
+    // Without a type, an item gets none of a type's defaults.
+    let mut p = Project::from("- a type:: task\n", TYPED, &[]);
+    p.press(Action::NewItem);
+    p.type_text("b");
+    p.press(Action::Confirm);
+    assert_eq!(p.file(), "- a type:: task\n- b\n");
+}
+
+/// The value of `key` on the line of the item with this title, in `text`.
+fn value_on_line(text: &str, title: &str, key: &str) -> String {
+    let line = text
+        .lines()
+        .find(|l| l.starts_with(&format!("- {title} ")))
+        .unwrap_or_else(|| panic!("no {title} in {text}"));
+    let rest = line
+        .split(&format!("{key}:: "))
+        .nth(1)
+        .unwrap_or_else(|| panic!("no {key} in {line}"));
+    rest.split(' ').next().unwrap().to_string()
+}
+
+fn is_new_id(id: &str) -> bool {
+    id.len() == 6
+        && id
+            .chars()
+            .all(|c| "23456789abcdefghjkmnpqrstuvwxyz".contains(c))
+}
+
+#[test]
+fn a_type_with_an_id_gives_the_item_a_new_one() {
+    let config = "\
+types:
+  task:
+    fields:
+      id: { type: id }
+      status: { type: select, options: [todo, done], default: todo }
+databases:
+  db:
+    source: todo.md
+";
+    let mut p = Project::from("- a\n- b type:: task id:: k3x9mp\n", config, &[]);
+    p.edit("a", "type");
+    p.pick("task", Action::Confirm);
+    let file = p.file();
+    let id = value_on_line(&file, "a", "id");
+    assert!(is_new_id(&id) && id != "k3x9mp", "{file}");
+    assert_eq!(
+        file,
+        format!("- a type:: task id:: {id} status:: todo\n- b type:: task id:: k3x9mp\n")
+    );
+
+    // It's written once: changing the type again keeps it.
+    p.edit("a", "type");
+    p.pick("(none)", Action::Confirm);
+    p.edit("a", "type");
+    p.pick("task", Action::Confirm);
+    assert_eq!(value_on_line(&p.file(), "a", "id"), id);
+}
+
+#[test]
+fn new_items_get_an_id_when_the_database_has_an_id_field() {
+    let config =
+        "databases:\n  db:\n    source: todo.md\n    fields: { id: { type: id }, status: {} }\n";
+    let mut p = Project::from("- a id:: k3x9mp status:: todo\n", config, &[]);
+    p.press(Action::NewItem);
+    p.type_text("b");
+    p.press(Action::Confirm);
+    let file = p.file();
+    let id = value_on_line(&file, "b", "id");
+    assert!(is_new_id(&id) && id != "k3x9mp", "{file}");
+    assert_eq!(
+        file,
+        format!("- a id:: k3x9mp status:: todo\n- b id:: {id}\n")
+    );
+}
+
 // ---- suggestions -----------------------------------------------------------
 
 const PRIORITIES: &str = "- a p:: Med notes:: one\n- b p:: Low notes:: two\n- c p:: med\n- d\n";

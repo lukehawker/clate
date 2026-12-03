@@ -228,8 +228,9 @@ fn example_fields() {
     assert_eq!(
         names,
         vec![
-            "title", "done", "status", "priority", "due", "cost", "owner", "section"
-        ]
+            "title", "done", "status", "priority", "due", "cost", "owner", "type", "section"
+        ],
+        "the example has types, so `type` is there to set"
     );
     let title = fields.get("title").unwrap();
     assert_eq!(title.label, "Task");
@@ -1263,4 +1264,207 @@ fn values_a_field_cant_take_are_problems() {
     }
     let error = written("{}", "- a\n", &[("two words", "x")]).unwrap_err();
     assert!(error.contains("can't be a field name"), "{error}");
+}
+
+// ---- types ---------------------------------------------------------------
+
+/// A document and its fields, with two types: `task` and `meeting`, which
+/// both have a `status`.
+fn typed(text: &str) -> (Config, Database, Document, Fields) {
+    let loaded = config::load(&LoadOptions {
+        sets: vec![
+            "types={task: {fields: {status: {type: select, options: [todo, doing, done], default: todo}, due: {type: date, default: +7d}, notes: {type: text}}}, meeting: {fields: {date: {type: date, default: today}, status: {type: select, options: [planned, held]}}}}".to_string(),
+        ],
+        ..LoadOptions::default()
+    })
+    .unwrap();
+    let config = loaded.config;
+    let doc = Document::parse(text, &config.syntax);
+    let (_, db) = config.database_for_file(std::path::Path::new("notes.md"));
+    let fields = Fields::resolve(&config, &db, &doc.items);
+    (config, db, doc, fields)
+}
+
+fn names(fields: &Fields) -> Vec<&str> {
+    fields.iter().map(|f| f.name.as_str()).collect()
+}
+
+fn options(fields: &Fields, name: &str) -> Vec<String> {
+    match &fields.get(name).unwrap().kind {
+        Kind::Select { options, .. } => options.iter().map(|o| o.value.clone()).collect(),
+        other => panic!("{name} is {other:?}"),
+    }
+}
+
+#[test]
+fn an_items_type_brings_its_fields() {
+    let (_, _, _, fields) = typed("- a type:: task owner:: sam\n- b\n");
+    assert_eq!(
+        names(&fields),
+        [
+            "title", "done", "type", "status", "due", "notes", "owner", "section"
+        ]
+    );
+    assert_eq!(options(&fields, "status"), ["todo", "doing", "done"]);
+    assert!(matches!(fields.get("due").unwrap().kind, Kind::Date { .. }));
+    // A type's defaults are given when an item gets the type, not to every
+    // new item.
+    assert_eq!(fields.get("status").unwrap().default, None);
+
+    // The type field offers the types, and takes other values too.
+    assert_eq!(options(&fields, "type"), ["task", "meeting"]);
+    assert!(matches!(
+        fields.get("type").unwrap().kind,
+        Kind::Select { strict: false, .. }
+    ));
+}
+
+#[test]
+fn types_no_item_has_bring_nothing() {
+    let (_, _, _, fields) = typed("- a type:: bug\n- b\n");
+    assert_eq!(names(&fields), ["title", "done", "type", "section"]);
+    assert!(!fields.get("type").unwrap().hidden);
+}
+
+#[test]
+fn the_type_field_is_there_to_set_but_hidden_until_an_item_has_a_type() {
+    let (_, _, _, fields) = typed("- a\n");
+    assert_eq!(names(&fields), ["title", "done", "type", "section"]);
+    assert!(fields.get("type").unwrap().hidden);
+    assert_eq!(options(&fields, "type"), ["task", "meeting"]);
+
+    // Without types, there's no type field until an item has one.
+    let (_, _, _, fields) = plain("- a\n");
+    assert!(fields.get("type").is_none());
+}
+
+#[test]
+fn types_are_matched_in_any_case() {
+    let (_, _, _, fields) = typed("- a type:: Meeting\n");
+    assert_eq!(
+        names(&fields),
+        ["title", "done", "type", "date", "status", "section"]
+    );
+}
+
+#[test]
+fn when_types_share_a_field_the_first_type_wins() {
+    // `task` comes first in `types`, so its `status` is used.
+    let (_, _, _, fields) = typed("- a type:: meeting\n- b type:: task\n");
+    assert_eq!(options(&fields, "status"), ["todo", "doing", "done"]);
+    let (_, _, _, fields) = typed("- a type:: meeting\n");
+    assert_eq!(options(&fields, "status"), ["planned", "held"]);
+}
+
+#[test]
+fn the_databases_own_fields_win_over_a_types() {
+    let loaded = config::load(&LoadOptions {
+        sets: vec![
+            "types={task: {fields: {status: {type: select, options: [todo, done]}}}}".to_string(),
+            "databases.db={source: notes.md, fields: {status: {type: text}}}".to_string(),
+        ],
+        ..LoadOptions::default()
+    })
+    .unwrap();
+    let doc = Document::parse("- a type:: task\n", &loaded.config.syntax);
+    let fields = Fields::resolve(&loaded.config, &loaded.config.databases["db"], &doc.items);
+    assert_eq!(fields.get("status").unwrap().kind, Kind::Text);
+}
+
+#[test]
+fn a_types_defaults_are_the_fields_an_item_doesnt_have() {
+    let (config, _, _, _) = typed("");
+    let pairs = |list: &[(&str, &str)]| -> Vec<(String, String)> {
+        list.iter()
+            .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
+            .collect()
+    };
+    let none = |_: &str| false;
+    // `notes` has no default, and `+7d` is written as the date.
+    assert_eq!(
+        query::type_defaults(&config, "task", none, |_| false, TODAY),
+        pairs(&[("status", "todo"), ("due", "2026-12-05")])
+    );
+    let has_status = |name: &str| name == "status";
+    assert_eq!(
+        query::type_defaults(&config, "Task", has_status, |_| false, TODAY),
+        pairs(&[("due", "2026-12-05")])
+    );
+    assert!(query::type_defaults(&config, "bug", none, |_| false, TODAY).is_empty());
+}
+
+// ---- IDs -----------------------------------------------------------------
+
+const ID_CHARS: &str = "23456789abcdefghjkmnpqrstuvwxyz";
+
+fn is_new_id(id: &str) -> bool {
+    id.len() == 6 && id.chars().all(|c| ID_CHARS.contains(c))
+}
+
+#[test]
+fn new_ids_are_six_plain_characters_that_arent_taken() {
+    let id = clate_core::fields::new_id(|_| false);
+    assert!(is_new_id(&id), "{id}");
+
+    // One that's taken is never given: it tries again.
+    let tries = std::cell::Cell::new(0);
+    let id = clate_core::fields::new_id(|_| {
+        tries.set(tries.get() + 1);
+        tries.get() < 3
+    });
+    assert_eq!(tries.get(), 3);
+    assert!(is_new_id(&id), "{id}");
+}
+
+/// A config with a `task` type that has an `id`.
+fn with_ids(extra: &[&str]) -> Config {
+    let mut sets = vec![
+        "types={task: {fields: {id: {type: id}, status: {type: select, options: [todo, done], default: todo}}}}"
+            .to_string(),
+    ];
+    sets.extend(extra.iter().map(|s| (*s).to_string()));
+    config::load(&LoadOptions {
+        sets,
+        ..LoadOptions::default()
+    })
+    .unwrap()
+    .config
+}
+
+#[test]
+fn a_type_with_an_id_gives_a_new_one() {
+    let config = with_ids(&[]);
+    let added = query::type_defaults(&config, "task", |_| false, |_| false, TODAY);
+    let names: Vec<&str> = added.iter().map(|(k, _)| k.as_str()).collect();
+    assert_eq!(names, ["id", "status"]);
+    assert!(is_new_id(&added[0].1), "{added:?}");
+
+    // An item with an ID keeps it.
+    let has_id = |name: &str| name == "id";
+    let added = query::type_defaults(&config, "task", has_id, |_| false, TODAY);
+    assert_eq!(added, [("status".to_string(), "todo".to_string())]);
+}
+
+#[test]
+fn an_id_used_twice_is_marked() {
+    let config = with_ids(&[]);
+    let doc = Document::parse(
+        "- a type:: task id:: k3x9mp\n- b type:: task id:: k3x9mp\n- c type:: task id:: q7w2re\n",
+        &config.syntax,
+    );
+    let (_, db) = config.database_for_file(std::path::Path::new("notes.md"));
+    let fields = Fields::resolve(&config, &db, &doc.items);
+    let id = fields.get("id").unwrap();
+    assert_eq!(
+        id.value(&doc.items[0]),
+        Some(Value::Invalid("k3x9mp".to_string()))
+    );
+    assert_eq!(
+        id.value(&doc.items[1]),
+        Some(Value::Invalid("k3x9mp".to_string()))
+    );
+    assert_eq!(
+        id.value(&doc.items[2]),
+        Some(Value::Text("q7w2re".to_string()))
+    );
 }

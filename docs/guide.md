@@ -294,6 +294,11 @@ value. `strict` fields only offer their options.
 turns the selected value on or off, and Enter saves them all. "Other…" adds
 a value that isn't in the list.
 
+**The `type` column**, if your config has [item types](config.md#item-types),
+offers the types in a list. Choosing one also adds the type's fields that
+have a default, like `status:: todo`, and the status bar says which. Before
+any item has a type, the column is hidden: press `a` and choose `type`.
+
 **The `done` column** is checked or unchecked by Enter. `space` does the
 same from any column. An item without a checkbox gets one. To set fields
 when you tick an item as well, like `status:: done` and the date it was
@@ -465,6 +470,33 @@ column's file, and there's no `(none)` column. Cards can't be reordered within a
 **A new card** gets the selected column's value, so it shows up in that
 column.
 
+## Entries and the reading pane
+
+For notes that need more than one line, a database can read headings
+instead of list items: set [`items: entries`](config.md#entries). Each
+`###` heading with `key:: value` lines under it is a row, and the text
+under it is its body:
+
+```markdown
+## Website
+
+### Fix booking form
+type:: task
+status:: todo
+
+The form drops the phone number on mobile.
+```
+
+`z` shows the selected entry's text in a pop-up, and `p` shows or hides
+the reading pane, which shows it under the table and follows the
+selection. On list items, the pane shows the lines that continue the item
+and its sub-items.
+
+A deeper heading with fields, like `#### Check Safari` inside an entry, is
+a child entry. Its `parent` column says which entry it's in, and editing
+`parent` moves it inside another entry, one level down. `n` adds an entry
+below the selected one, at its level.
+
 ## Several files as one database
 
 A database can read every file a glob matches, like a folder of notes.
@@ -578,4 +610,6 @@ once you fix it and save again.
 }
 ```
 
-`line` counts from 1. `--config` and `--set` work with every command.
+`line` counts from 1. In a database of [entries](config.md#entries), each
+item also has `parent`: the title of the entry it's inside, or `null`.
+`--config` and `--set` work with every command.

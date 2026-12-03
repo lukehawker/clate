@@ -53,6 +53,7 @@ pub enum Action {
     Columns,
     /// Show the selected cell's whole value.
     Expand,
+    TogglePane,
     MoveCardLeft,
     MoveCardRight,
     /// Close an error message, clear the filter, or go to the start screen.
@@ -86,7 +87,7 @@ pub enum Action {
 
 /// The actions used while moving around the table: all of them but
 /// `confirm`, which is for pop-ups.
-const NORMAL_ACTIONS: [Action; 31] = [
+const NORMAL_ACTIONS: [Action; 32] = [
     Action::MoveUp,
     Action::MoveDown,
     Action::MoveLeft,
@@ -104,6 +105,7 @@ const NORMAL_ACTIONS: [Action; 31] = [
     Action::Filter,
     Action::Columns,
     Action::Expand,
+    Action::TogglePane,
     Action::MoveCardLeft,
     Action::MoveCardRight,
     Action::Back,
@@ -310,6 +312,8 @@ pub enum PickerKind {
     Section { item: usize },
     /// A file of a glob source to move an item to, or a new one.
     File { item: usize },
+    /// An entry to put an entry inside, or none.
+    Parent { item: usize },
 }
 
 /// One line of a pop-up list.
@@ -438,6 +442,8 @@ pub struct App {
     pub keymap: KeyMap,
     pub theme: Theme,
     pub today: Date,
+    /// Whether the reading pane is showing.
+    pub pane_open: bool,
     /// The current view, as an index into the database's views.
     pub view: usize,
     pub views: Vec<ViewState>,
@@ -617,7 +623,7 @@ impl App {
             None => 0,
         };
 
-        let (docs, skipped) = read_source(&database.source, &config.syntax)?;
+        let (docs, skipped) = read_source(&database.source, &config.syntax_for(&database))?;
         let mut app = App {
             keymap: KeyMap::new(&config.keys),
             theme: Theme::new(&loaded.theme),
@@ -637,6 +643,7 @@ impl App {
             dirty: false,
             watch_changed: false,
             undo: Vec::new(),
+            pane_open: loaded.config.pane.open,
             redo: Vec::new(),
             pending_files: Vec::new(),
             save_soon: false,
@@ -738,6 +745,12 @@ impl App {
             [one] => one.name.clone(),
             many => format!("{} files", many.len()),
         }
+    }
+
+    /// The syntax to read the database's files with: as entries, if its
+    /// items are entries.
+    pub(super) fn syntax(&self) -> Syntax {
+        self.config().syntax_for(&self.db)
     }
 
     /// Whether there are edits to undo, and to redo.
@@ -845,6 +858,7 @@ impl App {
             PickerKind::CardField { item } => self.card_field_items(*item),
             PickerKind::Section { item } => self.section_items(*item),
             PickerKind::File { item } => self.file_items(*item),
+            PickerKind::Parent { item } => self.parent_items(*item),
         }
     }
 
@@ -970,6 +984,7 @@ impl App {
             Action::Sort => self.open_picker(PickerKind::Sort, 0),
             Action::Columns => self.open_picker(PickerKind::Columns, 0),
             Action::Expand => self.expand_selected(),
+            Action::TogglePane => self.pane_open = !self.pane_open,
             Action::MoveCardLeft => self.move_card(-1),
             Action::MoveCardRight => self.move_card(1),
             Action::Filter => self.open_filter(),
@@ -999,9 +1014,36 @@ impl App {
         }
     }
 
+    /// The text of an item, apart from its own line: an entry's body, or the
+    /// lines that continue a list item. Empty if there's none.
+    pub fn body_of(&self, item: usize) -> String {
+        self.docs
+            .place(item)
+            .and_then(|(file, index)| Some(self.docs.files().get(file)?.doc.body(index)))
+            .unwrap_or_default()
+    }
+
     /// The `expand` action: show the selected cell's whole value, for one
-    /// that's cut short in its column.
+    /// that's cut short in its column, or an entry's text.
     fn expand_selected(&mut self) {
+        if let Some(index) = self.selected_index()
+            && let Some(item) = self.items().get(index).filter(|i| i.entry.is_some())
+        {
+            let title = item.title.clone();
+            let body = self.body_of(index);
+            let text = if body.is_empty() {
+                let keys = self.keymap.keys_for(&Action::OpenFile);
+                format!("There's no text under “{title}” yet: {keys} opens it in your editor.")
+            } else {
+                body
+            };
+            self.mode = Mode::Value {
+                title,
+                text,
+                scroll: 0,
+            };
+            return;
+        }
         if self.is_board() {
             let keys = self.keymap.keys_for(&Action::Edit);
             self.info(&format!(
@@ -1177,6 +1219,7 @@ impl App {
             PickerKind::CardField { item } => self.choose_card_field(item, picker.selected),
             PickerKind::Section { item } => self.choose_section(item, picker.selected),
             PickerKind::File { item } => self.choose_file(item, picker.selected),
+            PickerKind::Parent { item } => self.choose_parent(item, picker.selected),
             PickerKind::View => {
                 self.mode = Mode::Normal;
                 if picker.selected < self.db.views.len() && picker.selected != self.view {

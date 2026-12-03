@@ -5,6 +5,7 @@
 pub mod board;
 pub mod home;
 pub mod input;
+pub mod pane;
 pub mod popup;
 pub mod status;
 pub mod table;
@@ -53,9 +54,21 @@ pub fn render(app: &App, frame: &mut Frame) {
         height: body.height.saturating_sub(1),
         ..body
     };
+    // The reading pane takes at most half of what's left.
+    let (body, pane) = if app.pane_open {
+        let height = app.config().pane.height.min(body.height / 2);
+        let [body, pane] =
+            Layout::vertical([Constraint::Min(0), Constraint::Length(height)]).areas(body);
+        (body, Some(pane))
+    } else {
+        (body, None)
+    };
     match app.current_view() {
         Some(ViewConfig::Table(_)) | None => table::render(app, frame, body),
         Some(ViewConfig::Board(_)) => board::render(app, frame, body),
+    }
+    if let Some(pane) = pane {
+        pane::render(app, frame, pane);
     }
     match &app.mode {
         Mode::Filter(filter) => input::render_filter(app, filter, frame, bar),
@@ -133,8 +146,9 @@ pub fn app_help(app: &App) -> Vec<HelpSection> {
         ),
     ];
     if !board {
-        views.push((Expand, "show a cell in full"));
+        views.push((Expand, "show a cell or entry"));
     }
+    views.push((TogglePane, "reading pane on/off"));
     views.push((SaveView, "save as a new view"));
     vec![
         HelpSection {

@@ -11,6 +11,7 @@ expression: yaml
 # editor:
 #   autosave: false           # save with ctrl+s, not after every edit
 #   confirm_delete: false     # delete items without asking
+# pane: { open: true }        # show the reading pane (p) from the start
 # keys:                       # change any key; ? in the app lists them
 #   toggle_done: [space, x]
 
@@ -24,10 +25,20 @@ expression: yaml
 #     when_undone: { status: todo, completed: "" }    # and untick it
 #     archive: Archive                                # move ticked items under this heading, and back
 
+# Types of item. Setting an item's type (type:: task) in clate adds the
+# type's fields that have a default:
+# types:
+#   task:
+#     fields:
+#       id: { type: id }    # a short ID like t7k2m9, written once
+#       status: { type: select, options: [todo, doing, done], default: todo }
+#       due: { type: date, default: +7d }
+
 # A database, with the settings you're most likely to want:
 # databases:
 #   tasks:
 #     source: tasks.md        # or { glob: "notes/**/*.md", exclude: old.md }
+#     items: list             # or entries: ### headings with key:: value lines under them
 #     fields:
 #       title: { label: Task, width: 60 }   # a column's name and width
 #       status:

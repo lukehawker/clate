@@ -52,6 +52,10 @@ pub const BUILT_IN_FIELDS: [&str; 3] = ["title", "done", "section"];
 /// glob source have it; elsewhere `file` is an ordinary attribute.
 pub const FILE_FIELD: &str = "file";
 
+/// The built-in field for the entry an entry is inside. Only databases of
+/// entries have it; elsewhere `parent` is an ordinary attribute.
+pub const PARENT_FIELD: &str = "parent";
+
 /// Names that mean something in filters, so they can't be field names.
 pub const RESERVED_NAMES: [&str; 3] = ["any", "all", "none"];
 
@@ -72,9 +76,26 @@ pub struct Config {
     pub themes: IndexMap<String, Theme>,
     pub keys: Keys,
     pub home: Home,
+    pub pane: Pane,
     pub defaults: Defaults,
+    /// Types of item, by name. An item's type is the value of its
+    /// `type_field` attribute, like `type:: task`.
+    pub types: IndexMap<String, TypeConfig>,
+    /// The attribute that holds an item's type.
+    pub type_field: String,
     /// Databases, by name. Each one shows the list items of a Markdown file.
     pub databases: IndexMap<String, Database>,
+}
+
+/// A type of item, like `task`: fields that items of the type have.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TypeConfig {
+    /// The type's fields, by attribute name. They show as columns for items
+    /// of the type, and when an item's type is set in clate, the ones with
+    /// a `default` are added to it. A database's own `fields` win over
+    /// these, and so does a type listed before this one.
+    pub fields: IndexMap<String, FieldConfig>,
 }
 
 /// The start screen, shown when clate is run without a file. It lists the
@@ -91,6 +112,18 @@ pub struct Home {
     pub max_depth: usize,
 }
 
+/// The reading pane, under the table or board: the selected item's text.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Pane {
+    /// Whether it's open when clate starts. `toggle_pane` opens and closes
+    /// it.
+    pub open: bool,
+    /// How many lines high it is, at most. It takes at most half the
+    /// screen.
+    pub height: u16,
+}
+
 /// How list items and attributes are written in the Markdown file.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -101,6 +134,12 @@ pub struct Syntax {
     pub separator: String,
     /// Which list items are rows.
     pub rows: RowMode,
+    /// For a database of entries, the level of the highest entry heading:
+    /// 3 for `###`. Set from the database's `items` and `entry_level`, not
+    /// written in `syntax`. `None` reads list items.
+    #[serde(skip)]
+    #[schemars(skip)]
+    pub entry_level: Option<usize>,
 }
 
 /// Which list items are rows.
@@ -201,8 +240,10 @@ pub struct Keys {
     /// the cards (until you quit).
     pub columns: KeyList,
     /// In a table, show the selected cell's whole value, for one that's cut
-    /// short.
+    /// short. On an entry, show its text.
     pub expand: KeyList,
+    /// Show or hide the reading pane, which shows the selected item's text.
+    pub toggle_pane: KeyList,
     /// Move the selected card to the column on its left, which changes the
     /// board's `group_by` field.
     pub move_card_left: KeyList,
@@ -270,6 +311,10 @@ pub struct DatabaseDefaults {
     pub when_undone: IndexMap<String, String>,
     /// The heading ticked items move under, for every database.
     pub archive: Option<String>,
+    /// What every database's rows are: list items or entries.
+    pub items: ItemKind,
+    /// The level of entry headings, for every database of entries.
+    pub entry_level: usize,
 }
 
 /// What every field starts with.
@@ -357,6 +402,23 @@ pub struct Database {
     /// their own section, and that unticked items move back out of. `null`
     /// for none.
     pub archive: Option<String>,
+    /// What the rows are: `list` items, or `entries`, which are headings
+    /// with `key:: value` lines under them.
+    pub items: ItemKind,
+    /// For `entries`: the level of the top entry headings, 3 for `###`.
+    /// Shallower headings are sections, and deeper ones with fields are
+    /// child entries.
+    pub entry_level: usize,
+}
+
+/// What a database's rows are.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ItemKind {
+    /// List items, like `- Fix form status:: todo`.
+    List,
+    /// Headings with `key:: value` lines under them.
+    Entries,
 }
 
 /// How items added with `new_item` are written.
@@ -466,10 +528,12 @@ pub enum FieldType {
     Bool,
     Select,
     Multi,
+    /// A short ID that clate writes once, unique in the database.
+    Id,
 }
 
 impl FieldType {
-    pub const ALL: [FieldType; 7] = [
+    pub const ALL: [FieldType; 8] = [
         FieldType::Auto,
         FieldType::Text,
         FieldType::Number,
@@ -477,6 +541,7 @@ impl FieldType {
         FieldType::Bool,
         FieldType::Select,
         FieldType::Multi,
+        FieldType::Id,
     ];
 
     pub fn name(self) -> &'static str {
@@ -488,6 +553,7 @@ impl FieldType {
             FieldType::Bool => "bool",
             FieldType::Select => "select",
             FieldType::Multi => "multi",
+            FieldType::Id => "id",
         }
     }
 }
@@ -504,6 +570,22 @@ pub enum FieldConfig {
     Bool(BoolField),
     Select(SelectField),
     Multi(MultiField),
+    Id(IdField),
+}
+
+/// A short ID, like `t7k2m9`: six lowercase letters and digits, without
+/// ones that look alike. clate writes a new one when an item gets a type
+/// with this field, or is added to a database with it, and never changes
+/// it after. An ID that two items have is shown as a mistake.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct IdField {
+    /// The column header. The field's name if not set.
+    pub label: Option<String>,
+    /// The column width. Fits the values if not set.
+    pub width: Option<u16>,
+    /// Don't show the field unless a view lists it.
+    pub hidden: bool,
 }
 
 /// A field whose type is guessed from its values: `YYYY-MM-DD` is a date, a
@@ -644,6 +726,7 @@ impl FieldConfig {
             FieldConfig::Bool(_) => FieldType::Bool,
             FieldConfig::Select(_) => FieldType::Select,
             FieldConfig::Multi(_) => FieldType::Multi,
+            FieldConfig::Id(_) => FieldType::Id,
         }
     }
 
@@ -656,6 +739,7 @@ impl FieldConfig {
             FieldConfig::Bool(f) => f.label.as_deref(),
             FieldConfig::Select(f) => f.label.as_deref(),
             FieldConfig::Multi(f) => f.label.as_deref(),
+            FieldConfig::Id(f) => f.label.as_deref(),
         }
     }
 
@@ -668,6 +752,7 @@ impl FieldConfig {
             FieldConfig::Bool(f) => f.width,
             FieldConfig::Select(f) => f.width,
             FieldConfig::Multi(f) => f.width,
+            FieldConfig::Id(f) => f.width,
         }
     }
 
@@ -680,6 +765,7 @@ impl FieldConfig {
             FieldConfig::Bool(f) => f.hidden,
             FieldConfig::Select(f) => f.hidden,
             FieldConfig::Multi(f) => f.hidden,
+            FieldConfig::Id(f) => f.hidden,
         }
     }
 
@@ -692,6 +778,7 @@ impl FieldConfig {
             FieldConfig::Bool(f) => f.default.as_deref(),
             FieldConfig::Select(f) => f.default.as_deref(),
             FieldConfig::Multi(f) => f.default.as_deref(),
+            FieldConfig::Id(_) => None,
         }
     }
 }
@@ -803,6 +890,23 @@ pub struct SortKey {
 }
 
 impl Config {
+    /// The syntax to read a database's files with: entries at its
+    /// `entry_level` if its `items` are entries.
+    pub fn syntax_for(&self, db: &Database) -> Syntax {
+        let mut syntax = self.syntax.clone();
+        syntax.entry_level = (db.items == ItemKind::Entries).then_some(db.entry_level);
+        syntax
+    }
+
+    /// The type called `name`, in any case.
+    pub fn type_named(&self, name: &str) -> Option<(&str, &TypeConfig)> {
+        let name = name.trim();
+        self.types
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case(name))
+            .map(|(k, t)| (k.as_str(), t))
+    }
+
     /// The database to open for a Markdown file: the first one whose source
     /// is that file, or else the first whose glob matches it, with only that
     /// file as its source. If there's none, one with the default settings,
@@ -844,6 +948,8 @@ impl Config {
                 when_done: self.defaults.database.when_done.clone(),
                 when_undone: self.defaults.database.when_undone.clone(),
                 archive: self.defaults.database.archive.clone(),
+                items: self.defaults.database.items,
+                entry_level: self.defaults.database.entry_level,
             },
         )
     }

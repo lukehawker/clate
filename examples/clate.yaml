@@ -37,6 +37,14 @@ home:                      # the start screen, when clate is run without a file
 # defaults:                # what every database, field and view starts from
 #   date: { format: "%d %b" }
 
+# Types of item. An item with `type:: meeting` shows these fields as columns,
+# and when you set its type in clate, the ones with a default are added.
+types:
+  meeting:
+    fields:
+      date: { type: date, default: today }
+      people: { type: multi }
+
 databases:
   projects:
     source: sample.md      # relative to this file
@@ -111,3 +119,12 @@ databases:
     views:
       - { name: All, type: table, columns: [title, status, due, file] }
       - { name: By file, type: board, group_by: file, card: [status, due] }
+
+  journal:                 # entries: ### headings with key:: value lines under them
+    source: entries.md
+    items: entries
+    when_done: { status: done }   # space on an entry writes this
+    when_undone: { status: todo }
+    views:
+      - { name: All, type: table, columns: [title, type, status, date, section, parent] }
+      - { name: By type, type: board, group_by: type, card: [status, date] }

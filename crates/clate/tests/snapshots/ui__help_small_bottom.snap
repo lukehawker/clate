@@ -3,9 +3,9 @@ source: crates/clate/tests/ui.rs
 expression: "screen(&app, 44, 16)"
 ---
 "┌ Keys ────────────────────────────────────┐"
-"│   s                 sort                 │"
 "│   c                 choose columns       │"
-"│   z                 show a cell in full  │"
+"│   z                 show a cell or entry │"
+"│   p                 reading pane on/off  │"
 "│   V                 save as a new view   │"
 "│                                          │"
 "│ Files                                    │"

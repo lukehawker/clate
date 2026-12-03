@@ -35,14 +35,19 @@ pub fn to_json(items: &[Item], fields: &Fields, rows: &[usize]) -> Json {
                     .map_or(Json::Null, to_json_value);
                 attrs.insert(attr.key.clone(), value);
             }
-            json!({
+            let mut out = json!({
                 "line": item.line + 1,
                 "depth": item.depth,
                 "checkbox": item.checkbox,
                 "title": item.title,
                 "section": item.section,
                 "attrs": attrs,
-            })
+            });
+            // An entry also has the entry it's inside.
+            if let (Some(entry), Some(map)) = (&item.entry, out.as_object_mut()) {
+                map.insert("parent".to_string(), json!(entry.parent));
+            }
+            out
         })
         .collect();
 
@@ -55,7 +60,9 @@ fn type_name(field: &Field) -> &'static str {
         Kind::Done => "done",
         Kind::Section { .. } => "section",
         Kind::File => "file",
+        Kind::Parent => "parent",
         Kind::Text => "text",
+        Kind::Id { .. } => "id",
         Kind::Number { .. } => "number",
         Kind::Date { .. } => "date",
         Kind::Bool => "bool",

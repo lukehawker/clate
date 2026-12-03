@@ -144,7 +144,7 @@ fn dump_file(args: &ConfigArgs, cwd: &Path, file: &Path, db: Option<&str>) -> Re
         }
         None => config.database_for_file(&path),
     };
-    let doc = Document::parse(&read_markdown(&path)?, &config.syntax);
+    let doc = Document::parse(&read_markdown(&path)?, &config.syntax_for(&database));
     let fields = Fields::resolve(config, &database, &doc.items);
     let rows = query::source_rows(&doc.items, &database.source);
     let mut json = serde_json::Map::new();

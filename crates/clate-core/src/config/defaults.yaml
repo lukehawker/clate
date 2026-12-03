@@ -123,7 +123,8 @@ keys:
   sort: s
   filter: /
   columns: c
-  expand: z                # tables: show the selected cell's whole value
+  expand: z                # tables: show the selected cell's whole value, or an entry's text
+  toggle_pane: p           # show or hide the reading pane: the selected item's text
   move_card_left: [H, shift+left]     # boards: move the card a column left
   move_card_right: [L, shift+right]   # boards: move the card a column right
   back: [esc, backspace]   # close a message, clear the filter, then go to the start screen
@@ -147,6 +148,11 @@ keys:
 # databases in the configs it finds, and the Markdown files in this folder
 # and the folders below it, skipping hidden ones and anything .gitignore
 # leaves out.
+# The reading pane (p): the selected item's text, under the table or board.
+pane:
+  open: false              # open when clate starts
+  height: 10               # lines, at most; it takes at most half the screen
+
 home:
   extensions: [md, markdown]   # which files are listed
   max_depth: 3             # how many folders down to look: 0 is only this one
@@ -165,6 +171,8 @@ defaults:
     when_done: {}          # fields to set when you tick an item: { status: done, completed: today }
     when_undone: {}        # and when you untick it: { status: todo, completed: "" } ("" removes it)
     archive: null          # a heading to move ticked items under, and back out of when unticked: Archive
+    items: list            # what the rows are: list items, or entries (### headings with key:: value lines under them)
+    entry_level: 3         # entries: the level of the top entry headings; shallower ones are sections
   field:                   # every field
     type: auto             # a field without a type gets one guessed from its values
     hidden: false
@@ -187,6 +195,19 @@ defaults:
     card: []               # fields shown on each card
     hide_empty_groups: false
     column_width: 26       # characters
+
+# Types of item, by name, like `task` or `meeting`. An item's type is the
+# value of its `type_field` attribute, like `type:: task`. Its type's fields
+# show as columns, and when you set an item's type in clate, the fields with
+# a `default` are added to it. For example:
+#
+#   types:
+#     task:
+#       fields:
+#         status: { type: select, options: [todo, doing, done], default: todo }
+#         due: { type: date }
+types: {}
+type_field: type           # the attribute that holds an item's type
 
 # Databases, by name. See examples/clate.yaml.
 databases: {}

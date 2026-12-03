@@ -25,6 +25,7 @@ pub fn bindings(keys: &Keys) -> Vec<(&'static str, Action, &KeyList)> {
         ("filter", Action::Filter, &keys.filter),
         ("columns", Action::Columns, &keys.columns),
         ("expand", Action::Expand, &keys.expand),
+        ("toggle_pane", Action::TogglePane, &keys.toggle_pane),
         ("move_card_left", Action::MoveCardLeft, &keys.move_card_left),
         (
             "move_card_right",

@@ -76,6 +76,7 @@ pub fn picker(app: &App, picker: &Picker, frame: &mut Frame, area: Rect) {
         PickerKind::CardField { .. } => ("Edit a field".to_string(), "edit"),
         PickerKind::Section { .. } => ("Move to section".to_string(), "move"),
         PickerKind::File { .. } => ("Move to file".to_string(), "move"),
+        PickerKind::Parent { .. } => ("Put inside".to_string(), "move"),
     };
     let title = title.as_str();
     let hint = match &picker.kind {
