@@ -13,16 +13,26 @@ use crate::ui::table::fit;
 pub fn render(app: &App, frame: &mut Frame, area: Rect) {
     let theme = &app.theme;
     let view = app.current_view().map_or("", |v| v.name());
-    let mut left: Vec<Span<'static>> = vec![
-        Span::styled(format!(" {} › {view} ", app.db_name), theme.header),
-        Span::raw("  "),
-        Span::raw(format!(
-            "{} of {} {}",
-            app.rows.len(),
-            app.total,
-            if app.is_board() { "cards" } else { "rows" }
-        )),
-    ];
+    let mut left: Vec<Span<'static>> = if app.page {
+        // The file to read, and how to get to the table.
+        let keys = app.keymap.key_for(&Action::TogglePage);
+        vec![
+            Span::styled(format!(" {} › page ", app.db_name), theme.header),
+            Span::raw("  "),
+            Span::styled(format!("{keys} table"), theme.muted),
+        ]
+    } else {
+        vec![
+            Span::styled(format!(" {} › {view} ", app.db_name), theme.header),
+            Span::raw("  "),
+            Span::raw(format!(
+                "{} of {} {}",
+                app.rows.len(),
+                app.total,
+                if app.is_board() { "cards" } else { "rows" }
+            )),
+        ]
+    };
     if app.dirty {
         left.push(Span::styled("  ● unsaved", theme.warning));
     }

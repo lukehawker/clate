@@ -376,3 +376,30 @@ fn an_item_has_more_when_lines_continue_it() {
     let more: Vec<bool> = doc.items.iter().map(clate_core::Item::has_more).collect();
     assert_eq!(more, [true, false, true]);
 }
+
+#[test]
+fn every_line_has_a_role_for_reading_the_file_as_a_page() {
+    use clate_core::parser::LineRole;
+    let doc = parse(
+        "# Title\n\nSome text\n- [ ] a task\n  1. one\n```\n# not a heading\n```\n> quoted\n",
+    );
+    let roles = doc.line_roles();
+    assert_eq!(roles.len(), 9);
+    assert_eq!(roles[0], LineRole::Heading { level: 1 });
+    assert_eq!(roles[1], LineRole::Blank);
+    assert_eq!(roles[2], LineRole::Text);
+    assert_eq!(
+        roles[3],
+        LineRole::Item {
+            indent: String::new(),
+            bullet: "-".to_string(),
+            checkbox: Some(false),
+            content_start: 6,
+        }
+    );
+    assert!(matches!(&roles[4], LineRole::Item { bullet, .. } if bullet == "1."));
+    assert_eq!(roles[5], LineRole::Code, "the fence");
+    assert_eq!(roles[6], LineRole::Code, "not a heading");
+    assert_eq!(roles[7], LineRole::Code);
+    assert_eq!(roles[8], LineRole::Text);
+}

@@ -624,9 +624,13 @@ fn titles_show_their_formatting_without_the_marks() {
 fn a_file_without_tasks_or_fields_says_so_and_can_show_every_item() {
     let (_dir, mut app) = app_for("# About\n\n- **A feature.** Some prose\n- Another\n", "");
     assert!(app.rows.is_empty());
-    let text = screen(&app, 70, 5);
+    assert!(app.page, "it opens as a page to read");
+    app.update(Action::TogglePage);
+    let text = screen(&app, 100, 5);
     assert!(
-        text.contains("No tasks or items with fields here. A shows every list item."),
+        text.contains(
+            "No tasks or items with fields here. A shows every list item, and r reads the file."
+        ),
         "{text}"
     );
 

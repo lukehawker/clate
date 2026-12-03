@@ -22,7 +22,7 @@ use clate_core::config::{
 use clate_core::discover;
 use clate_core::fields::{Fields, Kind};
 use clate_core::query::Group;
-use clate_core::{Item, query};
+use clate_core::{Document, Item, query};
 use jiff::civil::Date;
 use miette::{Diagnostic, IntoDiagnostic, WrapErr, miette};
 use ratatui::crossterm::event::KeyEvent;
@@ -55,6 +55,7 @@ pub enum Action {
     Expand,
     TogglePane,
     ShowAllItems,
+    TogglePage,
     MoveCardLeft,
     MoveCardRight,
     /// Close an error message, clear the filter, or go to the start screen.
@@ -88,7 +89,7 @@ pub enum Action {
 
 /// The actions used while moving around the table: all of them but
 /// `confirm`, which is for pop-ups.
-const NORMAL_ACTIONS: [Action; 33] = [
+const NORMAL_ACTIONS: [Action; 34] = [
     Action::MoveUp,
     Action::MoveDown,
     Action::MoveLeft,
@@ -108,6 +109,7 @@ const NORMAL_ACTIONS: [Action; 33] = [
     Action::Expand,
     Action::TogglePane,
     Action::ShowAllItems,
+    Action::TogglePage,
     Action::MoveCardLeft,
     Action::MoveCardRight,
     Action::Back,
@@ -449,6 +451,10 @@ pub struct App {
     /// In a file that no database is set up for, whether every list item is
     /// a row, rather than only those with a checkbox or fields.
     pub show_all: bool,
+    /// Whether the file is shown as a page, to read, instead of the view.
+    pub page: bool,
+    /// The line at the top of the page.
+    pub page_top: usize,
     /// The current view, as an index into the database's views.
     pub view: usize,
     pub views: Vec<ViewState>,
@@ -650,6 +656,8 @@ impl App {
             undo: Vec::new(),
             pane_open: loaded.config.pane.open,
             show_all: false,
+            page: false,
+            page_top: 0,
             redo: Vec::new(),
             pending_files: Vec::new(),
             save_soon: false,
@@ -662,6 +670,9 @@ impl App {
             today,
         };
         app.refresh(false);
+        // A file with nothing to show as rows, like a README, is read as a
+        // page.
+        app.page = app.db.from_defaults && app.rows.is_empty();
         if let Some(message) = skipped_message(&skipped) {
             app.error(&message);
         }
@@ -780,6 +791,8 @@ impl App {
         let syntax = self.syntax();
         self.docs.reparse(&syntax);
         self.refresh(true);
+        // The rows, if there are any now; the page if there are none.
+        self.page = !self.show_all && self.rows.is_empty();
         let keys = self.keymap.keys_for(&Action::ShowAllItems);
         if self.show_all {
             self.info(&format!(
@@ -1007,6 +1020,9 @@ impl App {
     }
 
     fn update_normal(&mut self, action: Action) {
+        if self.page && self.update_page(&action) {
+            return;
+        }
         match action {
             Action::MoveUp => self.move_row(-1),
             Action::MoveDown => self.move_row(1),
@@ -1025,6 +1041,7 @@ impl App {
             Action::Expand => self.expand_selected(),
             Action::TogglePane => self.pane_open = !self.pane_open,
             Action::ShowAllItems => self.toggle_all_items(),
+            Action::TogglePage => self.page = !self.page,
             Action::MoveCardLeft => self.move_card(-1),
             Action::MoveCardRight => self.move_card(1),
             Action::Filter => self.open_filter(),
@@ -1052,6 +1069,54 @@ impl App {
             | Action::FilesChanged(_)
             | Action::NewDatabase => {}
         }
+    }
+
+    /// A key press while the file is shown as a page: scrolling is handled
+    /// here, and keys that work on the page anyway go on to the usual
+    /// handling. Returns whether it was handled.
+    fn update_page(&mut self, action: &Action) -> bool {
+        let lines = self.page_doc().map_or(0, |d| d.lines.len());
+        let screen = self.viewport.get().max(1);
+        let end = lines.saturating_sub(screen);
+        match action {
+            Action::MoveUp => self.page_top = self.page_top.saturating_sub(1),
+            Action::MoveDown => self.page_top = (self.page_top + 1).min(end),
+            Action::PageUp => self.page_top = self.page_top.saturating_sub(screen),
+            Action::PageDown => self.page_top = (self.page_top + screen).min(end),
+            Action::FirstRow => self.page_top = 0,
+            Action::LastRow => self.page_top = end,
+            Action::TogglePage
+            | Action::ShowAllItems
+            | Action::Back
+            | Action::Quit
+            | Action::Help
+            | Action::OpenFile
+            | Action::EditConfig
+            | Action::Save
+            | Action::Undo
+            | Action::Redo
+            | Action::Cancel
+            | Action::FilesChanged(_) => return false,
+            _ => {
+                let keys = self.keymap.keys_for(&Action::TogglePage);
+                self.info(&format!(
+                    "This is the file to read: {keys} shows the table."
+                ));
+            }
+        }
+        true
+    }
+
+    /// The file shown as a page: the selected item's, or the first.
+    pub fn page_file(&self) -> usize {
+        self.selected_index()
+            .and_then(|i| self.docs.place(i))
+            .map_or(0, |(file, _)| file)
+    }
+
+    /// The document shown as a page.
+    pub fn page_doc(&self) -> Option<&Document> {
+        self.docs.files().get(self.page_file()).map(|f| &f.doc)
     }
 
     /// The text of an item, apart from its own line: an entry's body, or the

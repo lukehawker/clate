@@ -44,6 +44,25 @@ impl Document {
         self.items = parse_items(&self.lines, &self.syntax);
     }
 
+    /// What each line is, for showing the file as a page.
+    pub fn line_roles(&self) -> Vec<LineRole> {
+        classify(&self.lines, &self.syntax.separator)
+            .into_iter()
+            .map(|kind| match kind {
+                Kind::Blank => LineRole::Blank,
+                Kind::Heading { level, .. } => LineRole::Heading { level },
+                Kind::Item(item) => LineRole::Item {
+                    indent: item.indent,
+                    bullet: item.bullet,
+                    checkbox: item.checkbox,
+                    content_start: item.content_start,
+                },
+                Kind::FenceOpen { .. } | Kind::Code => LineRole::Code,
+                Kind::Other { .. } => LineRole::Text,
+            })
+            .collect()
+    }
+
     /// Every heading, in order, skipping code blocks and front matter.
     pub fn headings(&self) -> Vec<crate::model::Heading> {
         headings(&self.lines, &self.syntax.separator)
@@ -85,6 +104,28 @@ pub fn split_lines(text: &str) -> Vec<Line> {
         }
     }
     lines
+}
+
+/// What a line is, for showing a file as a page.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LineRole {
+    Blank,
+    /// A heading: 1 for `#`, and so on.
+    Heading {
+        level: usize,
+    },
+    /// A list item's line: its indent, bullet and checkbox, and the byte its
+    /// text starts at.
+    Item {
+        indent: String,
+        bullet: String,
+        checkbox: Option<bool>,
+        content_start: usize,
+    },
+    /// Front matter, a fence, or a line in a code block.
+    Code,
+    /// Any other text.
+    Text,
 }
 
 /// What a line is, as far as finding items is concerned.

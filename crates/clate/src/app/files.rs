@@ -220,6 +220,10 @@ impl App {
     /// autosave is off.
     pub(super) fn open_file(&mut self) {
         let target = match self.selected_index() {
+            // On the page, the line at the top.
+            _ if self.page => {
+                (!self.docs.files().is_empty()).then_some((self.page_file(), self.page_top + 1))
+            }
             Some(item) => self.spot(item).map(|(file, line)| (file, line + 1)),
             None => (!self.docs.files().is_empty()).then_some((0, 1)),
         };
