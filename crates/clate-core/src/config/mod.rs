@@ -253,6 +253,8 @@ pub struct Keys {
     /// In a file that no database is set up for, show every list item, or
     /// only the ones with a checkbox or fields again.
     pub show_all_items: KeyList,
+    /// Read the file as a page, or go back to the table or board.
+    pub toggle_page: KeyList,
     /// Move the selected card to the column on its left, which changes the
     /// board's `group_by` field.
     pub move_card_left: KeyList,

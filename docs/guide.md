@@ -146,9 +146,15 @@ has more lines under it: `z` or the reading pane (`p`) shows them.
 
 **A file that no database is set up for**, like a README, shows only its
 tasks and items with fields, so bullets of prose don't look like a table.
-If it has none, the table says so; `A` shows every list item, and `A`
-again goes back. To keep every item, add a database for the file with `,`
-or **New database…**.
+`A` shows every list item, and `A` again goes back. To keep every item,
+add a database for the file with `,` or **New database…**.
+
+**Reading a file as a page:** a file with no tasks or fields opens as a
+page instead of an empty table: its headings, lists, quotes and code, with
+bold, links and the rest shown without the Markdown marks. The movement
+keys scroll it, and `e` opens your editor at the line at the top. `r`
+switches any file, or database, between the page and the table or board.
+In a database of several files, the page is the selected item's file.
 
 ## Moving around
 

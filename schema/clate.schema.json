@@ -442,6 +442,10 @@
           "$ref": "#/$defs/KeyList",
           "description": "In a file that no database is set up for, show every list item, or\nonly the ones with a checkbox or fields again."
         },
+        "toggle_page": {
+          "$ref": "#/$defs/KeyList",
+          "description": "Read the file as a page, or go back to the table or board."
+        },
         "move_card_left": {
           "$ref": "#/$defs/KeyList",
           "description": "Move the selected card to the column on its left, which changes the\nboard's `group_by` field."

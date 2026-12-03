@@ -88,7 +88,10 @@ pub fn render(app: &App, frame: &mut Frame, area: Rect) {
             "No rows match the filter.".to_string()
         } else if app.showing_marked_only() {
             let keys = app.keymap.keys_for(&Action::ShowAllItems);
-            format!("No tasks or items with fields here. {keys} shows every list item.")
+            let page = app.keymap.key_for(&Action::TogglePage);
+            format!(
+                "No tasks or items with fields here. {keys} shows every list item, and {page} reads the file."
+            )
         } else {
             "No rows.".to_string()
         };

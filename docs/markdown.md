@@ -64,7 +64,8 @@ Set by `syntax.rows`:
 In a file that no database is set up for, like a README, it's
 `syntax.rows_without_database` instead, which is `marked`: tasks and items
 with fields are rows, and bullets of prose aren't. `A` shows every list
-item.
+item. A file with none opens as a page to read, and `r` switches between
+the page and the table.
 
 An item is inside the one above it if it's indented further. Tabs count as
 four spaces.
