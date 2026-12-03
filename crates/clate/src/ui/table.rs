@@ -258,7 +258,7 @@ fn option_span(field: &Field, value: String) -> Span<'static> {
     }
 }
 
-fn spans_width(spans: &[Span]) -> usize {
+pub fn spans_width(spans: &[Span]) -> usize {
     spans.iter().map(|s| s.content.width()).sum()
 }
 

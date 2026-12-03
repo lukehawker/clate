@@ -46,21 +46,80 @@ impl Document {
 
     /// What each line is, for showing the file as a page.
     pub fn line_roles(&self) -> Vec<LineRole> {
-        classify(&self.lines, &self.syntax.separator)
+        let front = front_matter_end(&self.lines);
+        // The fence of the code block a line is in.
+        let mut fence: Option<(char, usize)> = None;
+        let mut roles: Vec<LineRole> = classify(&self.lines, &self.syntax.separator)
             .into_iter()
-            .map(|kind| match kind {
-                Kind::Blank => LineRole::Blank,
-                Kind::Heading { level, .. } => LineRole::Heading { level },
-                Kind::Item(item) => LineRole::Item {
-                    indent: item.indent,
-                    bullet: item.bullet,
-                    checkbox: item.checkbox,
-                    content_start: item.content_start,
-                },
-                Kind::FenceOpen { .. } | Kind::Code => LineRole::Code,
-                Kind::Other { .. } => LineRole::Text,
+            .enumerate()
+            .map(|(i, kind)| {
+                let (text, _) = line_body(i, &self.lines[i].text);
+                if front.is_some_and(|end| i <= end) {
+                    return LineRole::FrontMatter;
+                }
+                match kind {
+                    Kind::Blank => LineRole::Blank,
+                    Kind::Heading { level, .. } => LineRole::Heading { level },
+                    Kind::Item(item) => LineRole::Item {
+                        indent: item.indent,
+                        bullet: item.bullet,
+                        checkbox: item.checkbox,
+                        content_start: item.content_start,
+                    },
+                    Kind::FenceOpen { .. } => {
+                        fence = opens_fence(text);
+                        LineRole::Fence {
+                            info: text
+                                .trim_start()
+                                .trim_start_matches(['`', '~'])
+                                .trim()
+                                .to_string(),
+                        }
+                    }
+                    Kind::Code => match fence {
+                        Some((ch, len)) if closes_fence(text, ch, len) => {
+                            fence = None;
+                            LineRole::Fence {
+                                info: String::new(),
+                            }
+                        }
+                        _ => LineRole::Code,
+                    },
+                    Kind::Other { .. } if is_thematic_break(text) => LineRole::Rule,
+                    Kind::Other { .. } => LineRole::Text,
+                }
             })
-            .collect()
+            .collect();
+
+        // A table: a line with a `|`, a rule like `|---|:--:|` under it, then
+        // the lines with a `|` after that.
+        let text = |i: usize| self.lines[i].text.as_str();
+        let mut i = 0;
+        while i + 1 < roles.len() {
+            let starts = roles[i] == LineRole::Text
+                && text(i).contains('|')
+                && roles[i + 1] == LineRole::Text
+                && is_table_rule(text(i + 1));
+            if !starts {
+                i += 1;
+                continue;
+            }
+            roles[i] = LineRole::TableRow {
+                cells: table_cells(text(i)),
+                header: true,
+            };
+            roles[i + 1] = LineRole::TableRule;
+            let mut j = i + 2;
+            while j < roles.len() && roles[j] == LineRole::Text && text(j).contains('|') {
+                roles[j] = LineRole::TableRow {
+                    cells: table_cells(text(j)),
+                    header: false,
+                };
+                j += 1;
+            }
+            i = j;
+        }
+        roles
     }
 
     /// Every heading, in order, skipping code blocks and front matter.
@@ -122,10 +181,64 @@ pub enum LineRole {
         checkbox: Option<bool>,
         content_start: usize,
     },
-    /// Front matter, a fence, or a line in a code block.
+    /// A line in a code block.
     Code,
+    /// A code block's opening or closing fence, with the language after an
+    /// opening one, like `rust`.
+    Fence {
+        info: String,
+    },
+    /// YAML front matter at the top of the file.
+    FrontMatter,
+    /// A horizontal rule: `---`, `***` or `___`.
+    Rule,
+    /// A row of a table, with its cells' text.
+    TableRow {
+        cells: Vec<String>,
+        header: bool,
+    },
+    /// The line under a table's header: `|---|---|`.
+    TableRule,
     /// Any other text.
     Text,
+}
+
+/// Whether a line is the rule under a table's header, like `|:--|---:|`.
+fn is_table_rule(text: &str) -> bool {
+    let inner = text.trim();
+    let inner = inner.strip_prefix('|').unwrap_or(inner);
+    let inner = inner.strip_suffix('|').unwrap_or(inner);
+    inner.contains('-')
+        && inner.split('|').all(|cell| {
+            let cell = cell.trim();
+            let dashes = cell.trim_start_matches(':').trim_end_matches(':');
+            !dashes.is_empty() && dashes.chars().all(|c| c == '-')
+        })
+}
+
+/// The cells of a table row, without the outer `|`s, and with `\|` as `|`.
+fn table_cells(text: &str) -> Vec<String> {
+    let inner = text.trim();
+    let inner = inner.strip_prefix('|').unwrap_or(inner);
+    let inner = match inner.strip_suffix('|') {
+        Some(rest) if !rest.ends_with('\\') => rest,
+        _ => inner,
+    };
+    let mut cells = Vec::new();
+    let mut cell = String::new();
+    let mut chars = inner.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' if chars.peek() == Some(&'|') => {
+                cell.push('|');
+                chars.next();
+            }
+            '|' => cells.push(std::mem::take(&mut cell).trim().to_string()),
+            _ => cell.push(c),
+        }
+    }
+    cells.push(cell.trim().to_string());
+    cells
 }
 
 /// What a line is, as far as finding items is concerned.

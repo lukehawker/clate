@@ -150,8 +150,11 @@ tasks and items with fields, so bullets of prose don't look like a table.
 add a database for the file with `,` or **New database…**.
 
 **Reading a file as a page:** a file with no tasks or fields opens as a
-page instead of an empty table: its headings, lists, quotes and code, with
-bold, links and the rest shown without the Markdown marks. The movement
+page instead of an empty table, with its Markdown rendered: headings by
+level, lists with bullets and `☐`/`☑` for tasks, quotes and code blocks
+with a bar down the side, tables with their columns lined up, rules as
+lines, and bold, links, images' text and the rest without the marks.
+Front matter and code fences are hidden. The movement
 keys scroll it, and `e` opens your editor at the line at the top. `r`
 switches any file, or database, between the page and the table or board.
 In a database of several files, the page is the selected item's file.

@@ -132,3 +132,27 @@ fn a_shows_the_list_items_as_rows_and_back() {
     app.update(Action::ShowAllItems);
     assert!(app.page, "no rows again, so the page");
 }
+
+#[test]
+fn code_tables_and_rules_are_drawn_without_their_marks() {
+    let text = "---\ntitle: x\n---\n# Keys\n\n| Key | What |\n|---|---|\n| `q` | quit |\n\n***\n\n```sh\ncargo test\n```\n- [x] done\n- [ ] to do\n";
+    let (_dir, mut app) = open(text, "");
+    assert!(!app.page, "it has tasks, so it opens as the table");
+    app.update(Action::TogglePage);
+    let shown = screen(&app, 40, 14);
+    assert!(shown.contains("Key │ What"), "{shown}");
+    assert!(shown.contains("q   │ quit"), "{shown}");
+    assert!(shown.contains("────┼─────"), "{shown}");
+    assert!(shown.contains("│ cargo test"), "{shown}");
+    assert!(
+        shown.contains("☑ done") && shown.contains("☐ to do"),
+        "{shown}"
+    );
+    assert!(
+        shown.contains("──────────────────────"),
+        "the rule:\n{shown}"
+    );
+    for hidden in ["```", "|---", "title: x", "***"] {
+        assert!(!shown.contains(hidden), "{hidden} shows:\n{shown}");
+    }
+}
